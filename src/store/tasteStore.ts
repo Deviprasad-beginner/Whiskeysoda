@@ -1,0 +1,146 @@
+"use client";
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { getBaseById, getGarnishById, getMixerById } from "@/engine/catalog";
+import { INITIAL_TASTE_PROFILE, applyFeedback, computeMix } from "@/engine/mixingEngine";
+import type {
+  FeedbackTag,
+  MixingMode,
+  PersonalTasteProfile,
+  SavedPour,
+} from "@/engine/types";
+
+interface TasteState {
+  baseId: string;
+  mixerId: string;
+  garnishId: string;
+  mode: MixingMode;
+  withIce: boolean;
+  customMixerMl?: number;
+  profile: PersonalTasteProfile;
+  history: SavedPour[];
+  pourVersion: number;
+
+  setBaseId: (id: string) => void;
+  setMixerId: (id: string) => void;
+  setGarnishId: (id: string) => void;
+  setMode: (mode: MixingMode) => void;
+  toggleIce: () => void;
+  setCustomMixerMl: (ml?: number) => void;
+  triggerPour: () => void;
+  loadPour: (entry: SavedPour) => void;
+  submitFeedback: (tag: FeedbackTag) => void;
+  resetProfile: () => void;
+}
+
+export const useTasteStore = create<TasteState>()(
+  persist(
+    (set, get) => ({
+      baseId: "jw-black",
+      mixerId: "soda",
+      garnishId: "orange",
+      mode: "classic",
+      withIce: true,
+      customMixerMl: undefined,
+      profile: INITIAL_TASTE_PROFILE,
+      history: [],
+      pourVersion: 0,
+
+      setBaseId: (baseId) =>
+        set((s) => ({
+          baseId,
+          customMixerMl: undefined,
+          pourVersion: s.pourVersion + 1,
+        })),
+
+      setMixerId: (mixerId) =>
+        set((s) => ({
+          mixerId,
+          customMixerMl: undefined,
+          pourVersion: s.pourVersion + 1,
+        })),
+
+      setGarnishId: (garnishId) =>
+        set((s) => ({
+          garnishId,
+          pourVersion: s.pourVersion + 1,
+        })),
+
+      setMode: (mode) =>
+        set((s) => ({
+          mode,
+          customMixerMl: undefined,
+          pourVersion: s.pourVersion + 1,
+        })),
+
+      toggleIce: () =>
+        set((s) => ({
+          withIce: !s.withIce,
+          pourVersion: s.pourVersion + 1,
+        })),
+
+      setCustomMixerMl: (customMixerMl) =>
+        set({
+          customMixerMl,
+          mode: customMixerMl !== undefined ? "personal" : get().mode,
+        }),
+
+      triggerPour: () => set((s) => ({ pourVersion: s.pourVersion + 1 })),
+
+      loadPour: (entry) =>
+        set((s) => ({
+          baseId: getBaseById(entry.baseId).id,
+          mixerId: getMixerById(entry.mixerId).id,
+          garnishId: getGarnishById(entry.garnishId).id,
+          mode: entry.mode,
+          withIce: entry.withIce,
+          customMixerMl: undefined,
+          pourVersion: s.pourVersion + 1,
+        })),
+
+      submitFeedback: (tag) => {
+        const s = get();
+        const currentMix = computeMix({
+          baseId: s.baseId,
+          mixerId: s.mixerId,
+          garnishId: s.garnishId,
+          mode: s.mode,
+          withIce: s.withIce,
+          profile: s.profile,
+          customMixerMl: s.customMixerMl,
+        });
+        const nextProfile = applyFeedback(s.profile, tag);
+        const entry: SavedPour = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: Date.now(),
+          baseId: s.baseId,
+          mixerId: s.mixerId,
+          garnishId: s.garnishId,
+          withIce: s.withIce,
+          mode: s.mode,
+          baseMl: currentMix.baseMl,
+          mixerMl: currentMix.mixerMl,
+          feedback: tag,
+        };
+        set({
+          profile: nextProfile,
+          mode: "personal",
+          customMixerMl: undefined,
+          history: [entry, ...s.history].slice(0, 12),
+          pourVersion: s.pourVersion + 1,
+        });
+      },
+
+      resetProfile: () =>
+        set({
+          profile: INITIAL_TASTE_PROFILE,
+          history: [],
+          customMixerMl: undefined,
+        }),
+    }),
+    {
+      name: "soda-whiskey-taste-v2",
+    }
+  )
+);
