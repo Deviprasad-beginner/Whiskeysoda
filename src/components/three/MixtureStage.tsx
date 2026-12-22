@@ -16,12 +16,18 @@ interface MixtureStageProps {
   mix: ComputedMix;
   pourVersion: number;
   pourKind?: "reset" | "top";
+  selectedInspect?: "bottle" | "glass" | null;
+  onSelectBottle?: () => void;
+  onSelectGlass?: () => void;
 }
 
 export function MixtureStage({
   mix,
   pourVersion,
   pourKind = "reset",
+  selectedInspect = null,
+  onSelectBottle,
+  onSelectGlass,
 }: MixtureStageProps) {
   // Real-world proportions: a 700 ml bottle towers gracefully beside a rocks/highball glass
   const glassY = -1.35;
@@ -128,8 +134,8 @@ export function MixtureStage({
             <BarBottle
               base={mix.base}
               position={[0, 0, 0]}
-              selected={false}
-              onSelect={() => {}}
+              selected={selectedInspect === "bottle"}
+              onSelect={() => onSelectBottle?.()}
             />
           </group>
 
@@ -148,6 +154,7 @@ export function MixtureStage({
             scale={glassScale}
             position={[0.42, glassY, 0.14]}
             grounded
+            onClick={onSelectGlass}
           />
 
           {/* Subtle dark walnut bar coaster plane scaled cleanly to the glass */}

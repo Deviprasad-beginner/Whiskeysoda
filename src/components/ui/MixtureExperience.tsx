@@ -76,6 +76,7 @@ function useIsClient() {
 export function MixtureExperience() {
   const isClient = useIsClient();
   const [drawerTab, setDrawerTab] = useState<DrawerTab | null>(null);
+  const [inspectTarget, setInspectTarget] = useState<"bottle" | "glass" | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
 
@@ -257,12 +258,104 @@ export function MixtureExperience() {
             </button>
           </div>
 
-          <div className="h-[360px] w-full flex-1 lg:h-full">
+          <div className="relative h-[360px] w-full flex-1 lg:h-full">
             <MixtureStage
               mix={mix}
               pourVersion={pourVersion}
               pourKind={pourKind}
+              selectedInspect={inspectTarget}
+              onSelectBottle={() =>
+                setInspectTarget((prev) => (prev === "bottle" ? null : "bottle"))
+              }
+              onSelectGlass={() =>
+                setInspectTarget((prev) => (prev === "glass" ? null : "glass"))
+              }
             />
+
+            {/* Subtle seamless taste-profile card triggered by tapping the Bottle or Glass */}
+            <AnimatePresence mode="wait">
+              {inspectTarget && (
+                <motion.div
+                  key={inspectTarget}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 8 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute bottom-5 left-5 z-20 w-[268px] border border-white/[0.12] bg-[#0b0907]/88 p-4 backdrop-blur-md sm:left-6 sm:w-[292px]"
+                >
+                  <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-2.5">
+                    <div>
+                      <p className="font-mono text-[9px] tracking-[0.22em] text-[#b8955a] uppercase">
+                        {inspectTarget === "bottle"
+                          ? `Pure Bottle · ${mix.base.abvLabel}`
+                          : `In the Glass · ${mix.finalAbv}% ABV`}
+                      </p>
+                      <p className="mt-0.5 font-serif text-base text-[#ebe2d3]">
+                        {inspectTarget === "bottle"
+                          ? mix.base.shortName
+                          : mix.mixer.isNeat
+                          ? `${mix.base.shortName}, Neat`
+                          : `${mix.base.shortName} & ${mix.mixer.shortName}`}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setInspectTarget(null)}
+                      className="cursor-pointer text-[#ebe2d3]/45 transition hover:text-[#ebe2d3]"
+                      aria-label="Close taste profile"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="mt-3 space-y-2">
+                    {FLAVOR_AXES.map((axis) => {
+                      const val =
+                        inspectTarget === "bottle"
+                          ? mix.base.flavor[axis.key]
+                          : mix.resultingFlavor[axis.key];
+                      return (
+                        <div
+                          key={axis.key}
+                          className="grid grid-cols-[64px_1fr_24px] items-center gap-2.5 text-[11px]"
+                        >
+                          <span className="text-[#ebe2d3]/60">{axis.label}</span>
+                          <div className="h-px bg-white/15">
+                            <motion.div
+                              className="h-[2px] -translate-y-[0.5px] bg-[#b8955a]"
+                              initial={false}
+                              animate={{
+                                width: `${Math.max(4, (val / 10) * 100)}%`,
+                              }}
+                              transition={{ duration: 0.35, ease: "easeOut" }}
+                            />
+                          </div>
+                          <span className="text-right font-mono text-[10px] text-[#ebe2d3]/50">
+                            {val.toFixed(1)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <p className="mt-3 border-t border-white/[0.08] pt-2.5 font-mono text-[10px] text-[#ebe2d3]/45">
+                    {inspectTarget === "bottle"
+                      ? mix.base.tastingNotes.join(" · ")
+                      : `${mix.ratioLabel}${withIce ? " · Ice" : ""}${
+                          mix.garnish.kind !== "none"
+                            ? ` · ${mix.garnish.shortName}`
+                            : ""
+                        }`}
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {!inspectTarget && (
+              <p className="pointer-events-none absolute bottom-4 left-6 z-10 font-mono text-[10px] tracking-[0.18em] text-[#ebe2d3]/38 uppercase">
+                Tap bottle or glass for taste profile
+              </p>
+            )}
           </div>
 
           {/* Quiet single-line readout under the glass */}

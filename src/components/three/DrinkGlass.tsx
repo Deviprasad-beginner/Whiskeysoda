@@ -30,6 +30,7 @@ export interface DrinkGlassProps {
   scale?: number;
   idleRotate?: boolean;
   grounded?: boolean;
+  onClick?: () => void;
 }
 
 const BUBBLE_COUNT = 86;
@@ -143,6 +144,7 @@ export function DrinkGlass({
   scale = 1,
   idleRotate = false,
   grounded = false,
+  onClick,
 }: DrinkGlassProps) {
   const rootRef = useRef<THREE.Group>(null);
   const liquidGroupRef = useRef<THREE.Group>(null);
@@ -442,7 +444,34 @@ export function DrinkGlass({
     : -0.9;
 
   return (
-    <group ref={rootRef} position={position} scale={scale}>
+    <group
+      ref={rootRef}
+      position={position}
+      scale={scale}
+      onClick={
+        onClick
+          ? (e) => {
+              e.stopPropagation();
+              onClick();
+            }
+          : undefined
+      }
+      onPointerOver={
+        onClick
+          ? (e) => {
+              e.stopPropagation();
+              document.body.style.cursor = "pointer";
+            }
+          : undefined
+      }
+      onPointerOut={
+        onClick
+          ? () => {
+              document.body.style.cursor = "auto";
+            }
+          : undefined
+      }
+    >
       <group position={[0, yOffset, 0]}>
         {/* Warm amber refraction pool cast under the crystal base */}
         <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={0}>
