@@ -264,25 +264,25 @@ function buildResultingStages(
     case "cola":
       return {
         nose: `Caramelized citrus and dark spice meeting ${base.tastingNotes[0].toLowerCase()}${garnishNose ? ` with${garnishNose}` : ""}.`,
-        palate: `Rounded dark sweetness weaving ${base.tastingNotes[1].toLowerCase()} through spiced cola fizz.`,
+        palate: `Rounded dark sweetness weaving ${base.tastingNotes[1].toLowerCase()} through spiced cola fizz${icePhrase ? `, ${icePhrase}` : ""}.`,
         finish: `Smooth, warming, and gently sweet with lingering ${base.tastingNotes[2].toLowerCase()}.`,
       };
     case "water":
       return {
         nose: `Gently opened aromatics — ${base.tastingNotes[0].toLowerCase()} and ${base.tastingNotes[1].toLowerCase()} bloom cleanly${garnishNose ? ` with${garnishNose}` : ""}.`,
-        palate: `Proof heat softens, revealing silky texture and deeper ${base.tastingNotes[1].toLowerCase()}.`,
+        palate: `Proof heat softens, revealing silky texture and deeper ${base.tastingNotes[1].toLowerCase()}${icePhrase ? `, ${icePhrase}` : ""}.`,
         finish: `Unrushed and supple with extended ${base.tastingNotes[2].toLowerCase()}.`,
       };
     case "ginger-ale":
       return {
         nose: `Zesty spiced ginger lifting ${base.tastingNotes[0].toLowerCase()}${garnishNose ? ` and${garnishNose}` : ""}.`,
-        palate: `Bright peppered fizz wrapped around warm ${base.tastingNotes[1].toLowerCase()}.`,
+        palate: `Bright peppered fizz wrapped around warm ${base.tastingNotes[1].toLowerCase()}${icePhrase ? `, ${icePhrase}` : ""}.`,
         finish: `Crisp, aromatic ginger snap over soft ${base.tastingNotes[2].toLowerCase()}.`,
       };
     case "tonic":
       return {
         nose: `Botanical quinine and crisp citrus framing ${base.tastingNotes[0].toLowerCase()}${garnishNose ? ` with${garnishNose}` : ""}.`,
-        palate: `Bittersweet effervescence balancing ${base.tastingNotes[1].toLowerCase()} cleanly.`,
+        palate: `Bittersweet effervescence balancing ${base.tastingNotes[1].toLowerCase()} cleanly${icePhrase ? `, ${icePhrase}` : ""}.`,
         finish: `Dry, bright, and poised with a crisp botanical close.`,
       };
     default:

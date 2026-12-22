@@ -101,11 +101,15 @@ export function MixtureExperience() {
   const [inspectTarget, setInspectTarget] = useState<"bottle" | "glass" | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
+  const fizzTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (feedbackTimerRef.current !== null) {
         window.clearTimeout(feedbackTimerRef.current);
+      }
+      if (fizzTimerRef.current !== null) {
+        window.clearTimeout(fizzTimerRef.current);
       }
     };
   }, []);
@@ -176,7 +180,13 @@ export function MixtureExperience() {
     if (soundEnabled) {
       playPourMurmur(1200);
       if (mix.mixer.carbonation > 0) {
-        window.setTimeout(() => playFizzHiss(), 280);
+        if (fizzTimerRef.current !== null) {
+          window.clearTimeout(fizzTimerRef.current);
+        }
+        fizzTimerRef.current = window.setTimeout(() => {
+          playFizzHiss();
+          fizzTimerRef.current = null;
+        }, 280);
       }
     }
   };

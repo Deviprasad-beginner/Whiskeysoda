@@ -179,6 +179,16 @@ export const useTasteStore = create<TasteState>()(
     }),
     {
       name: "soda-whiskey-taste-v2",
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState as Partial<TasteState> | undefined) ?? {};
+        const merged = { ...currentState, ...persisted };
+        if (persisted.iceStyle === undefined && persisted.withIce === false) {
+          merged.iceStyle = "none";
+        } else if (persisted.iceStyle !== undefined) {
+          merged.withIce = persisted.iceStyle !== "none";
+        }
+        return merged;
+      },
     }
   )
 );

@@ -232,4 +232,30 @@ describe("mixingEngine", () => {
     expect(soda.resultingStages.nose.toLowerCase()).toContain("orange");
     expect(soda.etiquetteLine.toLowerCase()).toContain("highball");
   });
+
+  it("reflects ice style in resulting palate notes for every mixer", () => {
+    for (const mixer of MIXER_OPTIONS) {
+      const noIce = computeMix({
+        baseId: "jw-black",
+        mixerId: mixer.id,
+        garnishId: "none",
+        mode: "classic",
+        withIce: false,
+        iceStyle: "none",
+        profile: INITIAL_TASTE_PROFILE,
+      });
+      const sphere = computeMix({
+        baseId: "jw-black",
+        mixerId: mixer.id,
+        garnishId: "none",
+        mode: "classic",
+        withIce: true,
+        iceStyle: "sphere",
+        profile: INITIAL_TASTE_PROFILE,
+      });
+
+      expect(sphere.resultingStages.palate).not.toBe(noIce.resultingStages.palate);
+      expect(sphere.resultingStages.palate.toLowerCase()).toContain("sphere");
+    }
+  });
 });
