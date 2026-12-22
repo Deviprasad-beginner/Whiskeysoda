@@ -21,6 +21,12 @@ import {
   getMixerById,
 } from "@/engine/catalog";
 import { computeMix } from "@/engine/mixingEngine";
+import {
+  PALATE_GOALS,
+  optimizeForGoal,
+  type OptimizedSuggestion,
+  type PalateGoalId,
+} from "@/engine/notesOptimizer";
 import type {
   FeedbackTag,
   FlavorVector,
@@ -59,6 +65,12 @@ const MODES: Array<{ id: MixingMode; label: string }> = [
   { id: "golden", label: "Measured" },
   { id: "personal", label: "Personal" },
 ];
+
+const MODE_LABELS: Record<MixingMode, string> = {
+  classic: "Traditional",
+  golden: "Measured",
+  personal: "Personal",
+};
 
 const ICE_STYLES: Array<{ id: IceStyle; label: string }> = [
   { id: "none", label: "None" },
@@ -108,6 +120,7 @@ export function MixtureExperience() {
   const [drawerTab, setDrawerTab] = useState<DrawerTab | null>(null);
   const [inspectTarget, setInspectTarget] = useState<"bottle" | "glass" | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [selectedGoalId, setSelectedGoalId] = useState<PalateGoalId>("smooth-mellow");
   // Staged "order slip" ticks before preparing the drink
   const [draftMixerId, setDraftMixerId] = useState<string | null>(null);
   const [draftIceStyle, setDraftIceStyle] = useState<IceStyle | null>(null);
@@ -193,6 +206,26 @@ export function MixtureExperience() {
       }),
     [baseId, tickedMixerId, tickedGarnishId, tickedMode, tickedIceStyle, profile, pegMl]
   );
+
+  const optimization = useMemo(
+    () =>
+      optimizeForGoal({
+        baseId,
+        goalId: selectedGoalId,
+        pegMl,
+        profile,
+        limit: 3,
+      }),
+    [baseId, selectedGoalId, pegMl, profile]
+  );
+
+  const handleApplySuggestion = (suggestion: OptimizedSuggestion) => {
+    setDraftMixerId(suggestion.mixerId);
+    setDraftIceStyle(suggestion.iceStyle);
+    setDraftGarnishId(suggestion.garnishId);
+    setDraftMode(suggestion.mode);
+    setDrawerTab(null);
+  };
 
   const hasPendingChanges =
     draftMixerId !== null ||
@@ -928,6 +961,112 @@ export function MixtureExperience() {
                               <span className="text-right font-serif text-[12px] text-[#f4eee4]/55 tabular-nums">
                                 {value.toFixed(1)}
                               </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Notes Optimizer */}
+                    <div className="border-t border-white/[0.08] pt-6">
+                      <p className="text-[10px] tracking-[0.22em] text-[#b8955a] uppercase">
+                        Notes Optimizer
+                      </p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#ebe2d3]/58">
+                        Choose a palate goal to highlight or soften notes already in{" "}
+                        {mix.base.shortName} ({pegMl} ml pour).
+                      </p>
+
+                      {/* Palate goal selector */}
+                      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2.5 border-b border-white/[0.08] pb-3.5">
+                        {PALATE_GOALS.map((goal) => {
+                          const active = goal.id === selectedGoalId;
+                          return (
+                            <button
+                              key={goal.id}
+                              type="button"
+                              onClick={() => setSelectedGoalId(goal.id)}
+                              className={`cursor-pointer border-b pb-0.5 font-serif text-[13px] transition ${
+                                active
+                                  ? "border-[#b8955a] text-[#ebe2d3]"
+                                  : "border-transparent text-[#ebe2d3]/45 hover:text-[#ebe2d3]/85"
+                              }`}
+                            >
+                              {goal.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {optimization.noteNotice && (
+                        <p className="mt-3 text-[11px] leading-relaxed text-[#c9a66b]/85 italic">
+                          {optimization.noteNotice}
+                        </p>
+                      )}
+
+                      {/* Ranked suggestions */}
+                      <div className="mt-4 space-y-3">
+                        {optimization.suggestions.map((suggestion) => {
+                          const sMix = suggestion.mix;
+                          const iceText =
+                            suggestion.iceStyle === "none"
+                              ? "No ice"
+                              : ICE_LABELS[suggestion.iceStyle];
+                          const garnishText =
+                            sMix.garnish.kind === "none"
+                              ? "No garnish"
+                              : sMix.garnish.shortName;
+                          const measureText = sMix.mixer.isNeat
+                            ? `${sMix.baseMl} ml neat`
+                            : `${sMix.baseMl} ml · ${sMix.mixerMl} ml (${sMix.ratioLabel})`;
+                          const isCurrentDraft =
+                            tickedMixerId === suggestion.mixerId &&
+                            tickedIceStyle === suggestion.iceStyle &&
+                            tickedGarnishId === suggestion.garnishId &&
+                            tickedMode === suggestion.mode;
+
+                          return (
+                            <div
+                              key={`${suggestion.mixerId}-${suggestion.garnishId}-${suggestion.iceStyle}-${suggestion.mode}`}
+                              className="border border-[#b8955a]/18 bg-[#110d09] p-3.5"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="flex items-baseline gap-2">
+                                    <span className="font-serif text-[11px] text-[#b8955a] italic tabular-nums">
+                                      0{suggestion.rank}
+                                    </span>
+                                    <p className="font-serif text-[15px] leading-snug text-[#ebe2d3]">
+                                      {sMix.mixer.isNeat
+                                        ? `${sMix.base.shortName}, Neat`
+                                        : sMix.mixer.name}
+                                    </p>
+                                  </div>
+                                  <p className="mt-1 text-[11px] text-[#ebe2d3]/55 tabular-nums">
+                                    {measureText} · {iceText} · {garnishText} ·{" "}
+                                    {MODE_LABELS[suggestion.mode]}
+                                  </p>
+                                </div>
+                              </div>
+                              <p className="mt-2 text-[12px] leading-relaxed text-[#ebe2d3]/72">
+                                {suggestion.rationale}
+                              </p>
+                              <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-2.5">
+                                <span className="text-[11px] text-[#ebe2d3]/42 italic tabular-nums">
+                                  {sMix.finalAbv}% ABV in glass
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleApplySuggestion(suggestion)}
+                                  className={`cursor-pointer border px-3 py-1 text-[10px] tracking-[0.18em] uppercase transition ${
+                                    isCurrentDraft
+                                      ? "border-[#b8955a]/45 bg-[#b8955a]/12 text-[#ebe2d3]/80"
+                                      : "border-[#b8955a]/55 text-[#b8955a] hover:bg-[#b8955a] hover:text-[#0b0907]"
+                                  }`}
+                                >
+                                  {isCurrentDraft ? "On Order Slip" : "Apply to Order"}
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
