@@ -105,6 +105,7 @@ export function MixtureExperience() {
     profile,
     history,
     pourVersion,
+    pourKind,
     setBaseId,
     setMixerId,
     setGarnishId,
@@ -273,7 +274,11 @@ export function MixtureExperience() {
           </div>
 
           <div className="h-[360px] w-full flex-1 lg:h-full">
-            <MixtureStage mix={mix} pourVersion={pourVersion} />
+            <MixtureStage
+              mix={mix}
+              pourVersion={pourVersion}
+              pourKind={pourKind}
+            />
           </div>
 
           {/* Quiet single-line readout under the glass */}

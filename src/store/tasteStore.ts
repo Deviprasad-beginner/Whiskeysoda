@@ -21,6 +21,7 @@ interface TasteState {
   profile: PersonalTasteProfile;
   history: SavedPour[];
   pourVersion: number;
+  pourKind: "reset" | "top";
 
   setBaseId: (id: string) => void;
   setMixerId: (id: string) => void;
@@ -46,12 +47,14 @@ export const useTasteStore = create<TasteState>()(
       profile: INITIAL_TASTE_PROFILE,
       history: [],
       pourVersion: 0,
+      pourKind: "reset",
 
       setBaseId: (baseId) =>
         set((s) => ({
           baseId,
           customMixerMl: undefined,
           pourVersion: s.pourVersion + 1,
+          pourKind: "reset",
         })),
 
       setMixerId: (mixerId) =>
@@ -59,25 +62,25 @@ export const useTasteStore = create<TasteState>()(
           mixerId,
           customMixerMl: undefined,
           pourVersion: s.pourVersion + 1,
+          pourKind: "top",
         })),
 
       setGarnishId: (garnishId) =>
-        set((s) => ({
+        set({
           garnishId,
-          pourVersion: s.pourVersion + 1,
-        })),
+        }),
 
       setMode: (mode) =>
         set((s) => ({
           mode,
           customMixerMl: undefined,
           pourVersion: s.pourVersion + 1,
+          pourKind: "top",
         })),
 
       toggleIce: () =>
         set((s) => ({
           withIce: !s.withIce,
-          pourVersion: s.pourVersion + 1,
         })),
 
       setCustomMixerMl: (customMixerMl) =>
@@ -86,7 +89,8 @@ export const useTasteStore = create<TasteState>()(
           mode: customMixerMl !== undefined ? "personal" : get().mode,
         }),
 
-      triggerPour: () => set((s) => ({ pourVersion: s.pourVersion + 1 })),
+      triggerPour: () =>
+        set((s) => ({ pourVersion: s.pourVersion + 1, pourKind: "reset" })),
 
       loadPour: (entry) =>
         set((s) => ({
@@ -129,6 +133,7 @@ export const useTasteStore = create<TasteState>()(
           customMixerMl: undefined,
           history: [entry, ...s.history].slice(0, 12),
           pourVersion: s.pourVersion + 1,
+          pourKind: "top",
         });
       },
 

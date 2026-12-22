@@ -23,6 +23,9 @@ export interface DrinkGlassProps {
   garnish: GarnishOption;
   pourColor?: string;
   pourTrigger?: number;
+  pourKind?: "reset" | "top";
+  /** Fraction (0..1) of target fillLevel representing the base spirit already in the glass */
+  baseFillFraction?: number;
   position?: [number, number, number];
   scale?: number;
   idleRotate?: boolean;
@@ -134,6 +137,8 @@ export function DrinkGlass({
   garnish,
   pourColor = "#e7f4f8",
   pourTrigger = 0,
+  pourKind = "reset",
+  baseFillFraction = 0.45,
   position = [0, 0, 0],
   scale = 1,
   idleRotate = false,
@@ -199,11 +204,16 @@ export function DrinkGlass({
     if (pourTrigger !== lastTriggerRef.current) {
       lastTriggerRef.current = pourTrigger;
       pourTimeRef.current = 2.2;
-      // Reset glass to empty so the liquid visibly rises from the base as it pours!
-      fillProgressRef.current = 0;
-      foamLevelRef.current = 0;
+      if (pourKind === "top") {
+        // Keep base spirit in the glass and only top up with mixer!
+        fillProgressRef.current = Math.min(0.92, Math.max(0.28, baseFillFraction));
+      } else {
+        // Switching base spirit or hitting Pour starts fresh from empty!
+        fillProgressRef.current = 0;
+        foamLevelRef.current = 0;
+      }
     }
-  }, [pourTrigger]);
+  }, [pourTrigger, pourKind, baseFillFraction]);
 
   useEffect(() => () => glassGeo.dispose(), [glassGeo]);
   useEffect(() => () => liquidGeo.dispose(), [liquidGeo]);

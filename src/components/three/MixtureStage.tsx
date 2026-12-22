@@ -14,12 +14,20 @@ import { DrinkGlass } from "./DrinkGlass";
 interface MixtureStageProps {
   mix: ComputedMix;
   pourVersion: number;
+  pourKind?: "reset" | "top";
 }
 
-export function MixtureStage({ mix, pourVersion }: MixtureStageProps) {
+export function MixtureStage({
+  mix,
+  pourVersion,
+  pourKind = "reset",
+}: MixtureStageProps) {
   // Position glass slightly lower for tall highball so garnish + arched pour stay fully framed
   const glassY = mix.glassType === "highball" ? -1.32 : -1.08;
   const glassScale = mix.glassType === "highball" ? 1.02 : 1.12;
+  const baseFillFraction = mix.mixer.isNeat
+    ? 1
+    : mix.baseMl / Math.max(1, mix.baseMl + mix.mixerMl);
 
   return (
     <div className="relative h-full w-full min-h-[380px] overflow-hidden bg-[#120c07]">
@@ -119,6 +127,8 @@ export function MixtureStage({ mix, pourVersion }: MixtureStageProps) {
             garnish={mix.garnish}
             pourColor={mix.mixer.isNeat ? mix.base.color : mix.mixer.color}
             pourTrigger={pourVersion}
+            pourKind={pourKind}
+            baseFillFraction={baseFillFraction}
             scale={glassScale}
             position={[0, glassY, 0]}
             grounded
