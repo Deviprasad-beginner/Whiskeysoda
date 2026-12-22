@@ -2,7 +2,12 @@
 
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import {
+  ContactShadows,
+  Environment,
+  Lightformer,
+  OrbitControls,
+} from "@react-three/drei";
 import type { ComputedMix } from "@/engine/types";
 import { DrinkGlass } from "./DrinkGlass";
 
@@ -12,60 +17,99 @@ interface MixtureStageProps {
 }
 
 export function MixtureStage({ mix, pourVersion }: MixtureStageProps) {
+  // Position glass slightly lower for tall highball so garnish + arched pour stay fully framed
+  const glassY = mix.glassType === "highball" ? -1.32 : -1.08;
+  const glassScale = mix.glassType === "highball" ? 1.02 : 1.12;
+
   return (
-    <div className="relative h-full w-full min-h-[380px] bg-[#0a0908]">
+    <div className="relative h-full w-full min-h-[380px] overflow-hidden bg-[#120c07]">
+      {/* Photorealistic moody bar backdrop */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-85"
+        style={{ backgroundImage: "url('/images/bar-bg.jpg')" }}
+      />
+      {/* Subtle warm vignette to frame the crystal glass crisply */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(18,12,7,0.12)_0%,rgba(10,8,6,0.72)_78%,rgba(6,5,4,0.92)_100%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#090705]/85 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#090705]/90 to-transparent" />
+
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [0.2, 0.55, 4.9], fov: 32 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
+        camera={{ position: [0.24, 0.76, 6.75], fov: 33 }}
+        gl={{
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+        }}
+        className="relative z-10"
       >
         <Suspense fallback={null}>
-          <color attach="background" args={["#0a0908"]} />
-          <ambientLight intensity={0.38} color="#fff7ec" />
+          {/* Warm speakeasy studio lighting */}
+          <ambientLight intensity={0.48} color="#ffe8c8" />
           <directionalLight
-            position={[5, 6, 4]}
-            intensity={2.6}
-            color="#fff3df"
+            position={[4, 6, 5]}
+            intensity={2.8}
+            color="#fff0d4"
             castShadow
             shadow-mapSize={[1024, 1024]}
           />
-          <directionalLight position={[-5, 2, -3]} intensity={1.15} color="#f3c98b" />
+          <directionalLight
+            position={[-4.5, 2.5, -2]}
+            intensity={1.55}
+            color="#f5a642"
+          />
           <pointLight
-            position={[0, 3.2, -2]}
-            intensity={12}
-            color="#ffffff"
+            position={[0.2, 2.8, 2.2]}
+            intensity={18}
+            color="#ffdfa8"
             distance={10}
+            decay={2}
+          />
+          <pointLight
+            position={[-1.5, 0.4, -2.2]}
+            intensity={24}
+            color="#e88a2a"
+            distance={8}
             decay={2}
           />
 
           <Environment resolution={256} frames={1}>
             <Lightformer
               form="rect"
-              intensity={3.5}
-              color="#ffffff"
+              intensity={3.8}
+              color="#fff5e0"
               position={[5, 4, 4]}
               rotation={[0, -Math.PI / 4, 0]}
               scale={[5, 9, 1]}
             />
             <Lightformer
               form="rect"
-              intensity={1.9}
-              color="#f4d7a4"
+              intensity={2.6}
+              color="#f59e0b"
               position={[-5, 2, -1]}
               rotation={[0, Math.PI / 2, 0]}
               scale={[4, 8, 1]}
             />
             <Lightformer
               form="ring"
-              intensity={1.2}
-              color="#fff4e0"
+              intensity={1.6}
+              color="#fde68a"
               position={[0, 6, 0]}
               rotation={[Math.PI / 2, 0, 0]}
               scale={7}
             />
+            <Lightformer
+              form="rect"
+              intensity={1.2}
+              color="#472811"
+              position={[0, -3, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              scale={[10, 10, 1]}
+            />
           </Environment>
 
+          {/* Grounded live interactive drink glass */}
           <DrinkGlass
             glassType={mix.glassType}
             liquidColor={mix.blendedColor}
@@ -75,16 +119,34 @@ export function MixtureStage({ mix, pourVersion }: MixtureStageProps) {
             garnish={mix.garnish}
             pourColor={mix.mixer.isNeat ? mix.base.color : mix.mixer.color}
             pourTrigger={pourVersion}
-            scale={1.18}
-            position={[0, -1.05, 0]}
+            scale={glassScale}
+            position={[0, glassY, 0]}
             grounded
           />
 
+          {/* Subtle dark walnut bar coaster plane under the glass */}
+          <mesh
+            position={[0, glassY - 0.008, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+          >
+            <circleGeometry args={[1.45, 56]} />
+            <meshPhysicalMaterial
+              color="#22150c"
+              roughness={0.34}
+              metalness={0.1}
+              clearcoat={0.45}
+              clearcoatRoughness={0.3}
+              transparent
+              opacity={0.78}
+            />
+          </mesh>
+
           <ContactShadows
-            position={[0, -1.05, 0]}
-            opacity={0.54}
-            scale={6.5}
-            blur={2.4}
+            position={[0, glassY + 0.002, 0]}
+            opacity={0.68}
+            scale={5.5}
+            blur={2.1}
             far={3.5}
             color="#000000"
           />
@@ -92,12 +154,12 @@ export function MixtureStage({ mix, pourVersion }: MixtureStageProps) {
           <OrbitControls
             enablePan={false}
             enableZoom={true}
-            minDistance={3.2}
-            maxDistance={7.2}
+            minDistance={4.0}
+            maxDistance={8.5}
             minPolarAngle={Math.PI * 0.22}
-            maxPolarAngle={Math.PI * 0.52}
+            maxPolarAngle={Math.PI * 0.5}
             autoRotate
-            autoRotateSpeed={0.32}
+            autoRotateSpeed={0.3}
           />
         </Suspense>
       </Canvas>
