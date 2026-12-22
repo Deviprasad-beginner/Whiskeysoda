@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import type { BaseBeverage } from "@/engine/types";
 
@@ -509,6 +510,49 @@ export function BarBottle({
         <planeGeometry args={[style.slantLabel ? 0.33 : 0.36, style.slantLabel ? 0.24 : 0.29]} />
         <meshStandardMaterial map={labelTex} roughness={0.78} metalness={0.04} />
       </mesh>
+
+      {/* Smooth animated leader-line arrow & tasting notes beside the selected bottle */}
+      {selected && (
+        <Html
+          position={[position[0] > 0.6 ? -0.32 : 0.32, bodyH * 0.68, 0.28]}
+          center={false}
+          style={{ pointerEvents: "none" }}
+        >
+          <div
+            className={`flex items-center transition-all duration-500 ease-out ${
+              position[0] > 0.6 ? "-translate-x-full flex-row-reverse" : ""
+            }`}
+          >
+            {/* Anchor dot right beside the bottle */}
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#d6b27e] shadow-[0_0_10px_rgba(214,178,126,0.85)]" />
+            {/* Thin antique-brass arrow line */}
+            <span className="h-px w-10 shrink-0 bg-gradient-to-r from-[#d6b27e] to-[#b8955a]/50" />
+            {/* Floating tasting notes card */}
+            <div className="w-[218px] border border-[#b8955a]/45 bg-[#0e0b08]/92 p-3 text-left shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-md">
+              <p className="text-[9px] tracking-[0.2em] text-[#b8955a] uppercase">
+                {base.abvLabel}
+              </p>
+              <p className="mt-0.5 font-serif text-[14px] leading-tight text-[#ebe2d3]">
+                {base.shortName}
+              </p>
+              <dl className="mt-2 space-y-1.5 border-t border-white/[0.08] pt-2 text-[10.5px] leading-snug">
+                <div>
+                  <dt className="font-serif text-[#d6b27e] italic">Nose</dt>
+                  <dd className="text-[#ebe2d3]/78">{base.tastingStages.nose}</dd>
+                </div>
+                <div>
+                  <dt className="font-serif text-[#d6b27e] italic">Palate</dt>
+                  <dd className="text-[#ebe2d3]/78">{base.tastingStages.palate}</dd>
+                </div>
+                <div>
+                  <dt className="font-serif text-[#d6b27e] italic">Finish</dt>
+                  <dd className="text-[#ebe2d3]/72">{base.tastingStages.finish}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
