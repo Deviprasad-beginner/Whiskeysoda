@@ -6,9 +6,11 @@ import type {
   FlavorVector,
   GarnishOption,
   GlassType,
+  IceStyle,
   MixerOption,
   MixingMode,
   PersonalTasteProfile,
+  TastingStages,
 } from "./types";
 
 const PHI = 1.618;
@@ -197,17 +199,152 @@ export function applyFeedback(
   return next;
 }
 
+const ICE_DILUTION_FACTOR: Record<IceStyle, number> = {
+  none: 0,
+  sphere: 0.55,
+  "large-cube": 0.7,
+  cubes: 1.0,
+};
+
+function resolveIceStyle(withIce: boolean, iceStyle?: IceStyle): IceStyle {
+  if (iceStyle) return iceStyle;
+  return withIce ? "cubes" : "none";
+}
+
+function buildResultingStages(
+  base: BaseBeverage,
+  mixer: MixerOption,
+  garnish: GarnishOption,
+  iceStyle: IceStyle
+): TastingStages {
+  const garnishNose =
+    garnish.kind === "lemon"
+      ? " bright lemon zest"
+      : garnish.kind === "orange"
+      ? " expressed orange oils"
+      : garnish.kind === "lime"
+      ? " crisp pressed lime"
+      : garnish.kind === "mint"
+      ? " cool garden mint"
+      : "";
+
+  const icePhrase =
+    iceStyle === "sphere"
+      ? "slow-chilled over a clear sphere"
+      : iceStyle === "large-cube"
+      ? "poised over a single crystal cube"
+      : iceStyle === "cubes"
+      ? "brightened over ice"
+      : "";
+
+  if (mixer.isNeat) {
+    if (iceStyle === "none" && !garnishNose) {
+      return base.tastingStages;
+    }
+    return {
+      nose: garnishNose
+        ? `${base.tastingStages.nose.replace(/\.$/, "")}, lifted by${garnishNose}.`
+        : base.tastingStages.nose,
+      palate: icePhrase
+        ? `${base.tastingStages.palate.replace(/\.$/, "")} — ${icePhrase}.`
+        : base.tastingStages.palate,
+      finish: icePhrase
+        ? `Cleaner and slightly softer on the close, ${icePhrase}.`
+        : base.tastingStages.finish,
+    };
+  }
+
+  switch (mixer.id) {
+    case "soda":
+      return {
+        nose: `Lifted ${base.tastingNotes[0].toLowerCase()} with crisp effervescence${garnishNose ? ` and${garnishNose}` : ""}.`,
+        palate: `${base.tastingNotes[1]} lengthened by fine soda sparkle${icePhrase ? `, ${icePhrase}` : ""}.`,
+        finish: `Clean, brisk, and refreshing with a whisper of ${base.tastingNotes[2].toLowerCase()}.`,
+      };
+    case "cola":
+      return {
+        nose: `Caramelized citrus and dark spice meeting ${base.tastingNotes[0].toLowerCase()}${garnishNose ? ` with${garnishNose}` : ""}.`,
+        palate: `Rounded dark sweetness weaving ${base.tastingNotes[1].toLowerCase()} through spiced cola fizz.`,
+        finish: `Smooth, warming, and gently sweet with lingering ${base.tastingNotes[2].toLowerCase()}.`,
+      };
+    case "water":
+      return {
+        nose: `Gently opened aromatics — ${base.tastingNotes[0].toLowerCase()} and ${base.tastingNotes[1].toLowerCase()} bloom cleanly${garnishNose ? ` with${garnishNose}` : ""}.`,
+        palate: `Proof heat softens, revealing silky texture and deeper ${base.tastingNotes[1].toLowerCase()}.`,
+        finish: `Unrushed and supple with extended ${base.tastingNotes[2].toLowerCase()}.`,
+      };
+    case "ginger-ale":
+      return {
+        nose: `Zesty spiced ginger lifting ${base.tastingNotes[0].toLowerCase()}${garnishNose ? ` and${garnishNose}` : ""}.`,
+        palate: `Bright peppered fizz wrapped around warm ${base.tastingNotes[1].toLowerCase()}.`,
+        finish: `Crisp, aromatic ginger snap over soft ${base.tastingNotes[2].toLowerCase()}.`,
+      };
+    case "tonic":
+      return {
+        nose: `Botanical quinine and crisp citrus framing ${base.tastingNotes[0].toLowerCase()}${garnishNose ? ` with${garnishNose}` : ""}.`,
+        palate: `Bittersweet effervescence balancing ${base.tastingNotes[1].toLowerCase()} cleanly.`,
+        finish: `Dry, bright, and poised with a crisp botanical close.`,
+      };
+    default:
+      return base.tastingStages;
+  }
+}
+
+function buildEtiquetteLine(
+  base: BaseBeverage,
+  mixer: MixerOption,
+  glassType: GlassType,
+  iceStyle: IceStyle
+): string {
+  const chilled = iceStyle !== "none";
+  const glassLabel =
+    glassType === "highball"
+      ? "chilled tall highball glass"
+      : glassType === "rum"
+      ? chilled
+        ? "chilled heavy rum glass"
+        : "wide-rimmed rum glass"
+      : glassType === "wine"
+      ? "stemmed crystal glass"
+      : chilled
+      ? "chilled heavy rocks glass"
+      : "heavy rocks glass";
+
+  if (mixer.isNeat) {
+    if (iceStyle === "sphere" || iceStyle === "large-cube") {
+      return `Best enjoyed in a ${glassLabel} · Rest 20 seconds as the ice settles.`;
+    }
+    return base.abv >= 50
+      ? `Best enjoyed neat in a tulip or ${glassLabel} · Rest 30 seconds before nosing.`
+      : `Best enjoyed neat in a ${glassLabel} · Rest 20 seconds after pouring.`;
+  }
+
+  if (mixer.id === "water") {
+    return `Best enjoyed in a ${glassLabel} · Add water slowly and swirl once.`;
+  }
+
+  if (mixer.carbonation >= 7) {
+    return `Best enjoyed in a ${glassLabel} · Lift once gently to preserve sparkle.`;
+  }
+
+  return `Best enjoyed in a ${glassLabel} · Rest 20 seconds after pouring.`;
+}
+
 function buildSteps(
   base: BaseBeverage,
   mixer: MixerOption,
   garnish: GarnishOption,
-  withIce: boolean,
+  iceStyle: IceStyle,
   baseMl: number,
   mixerMl: number
 ): string[] {
   const steps: string[] = [];
 
-  if (withIce) {
+  if (iceStyle === "sphere") {
+    steps.push("Set a single hand-carved clear ice sphere inside a chilled glass.");
+  } else if (iceStyle === "large-cube") {
+    steps.push("Place a single large crystal cube inside a chilled glass.");
+  } else if (iceStyle === "cubes") {
     steps.push("Fill a chilled glass with clear ice cubes to lock in temperature.");
   } else {
     steps.push("Start with a clean, dry glass at cellar or room temperature.");
@@ -243,6 +380,7 @@ export function computeMix(params: {
   garnishId: string;
   mode: MixingMode;
   withIce: boolean;
+  iceStyle?: IceStyle;
   profile: PersonalTasteProfile;
   customBaseMl?: number;
   customMixerMl?: number;
@@ -250,7 +388,9 @@ export function computeMix(params: {
   const base = getBaseById(params.baseId);
   const mixer = getMixerById(params.mixerId);
   const garnish = getGarnishById(params.garnishId);
-  const { mode, withIce, profile } = params;
+  const { mode, profile } = params;
+  const iceStyle = resolveIceStyle(params.withIce, params.iceStyle);
+  const withIce = iceStyle !== "none";
 
   const glassType = resolveGlassType(base, mixer);
   let baseMl = params.customBaseMl ?? base.defaultBaseMl;
@@ -371,17 +511,18 @@ export function computeMix(params: {
     }
   }
 
-  // Dynamic ice dilution scaled slightly by ABV
+  // Dynamic ice dilution scaled by ABV and ice surface-area style
+  const baseDilution = mixer.isNeat
+    ? base.abv >= 55
+      ? 14
+      : base.abv <= 30
+      ? 6
+      : 10
+    : mixer.id === "water"
+    ? 12
+    : clamp(14 + (base.abv - REF_ABV) * 0.15, 10, 22);
   const dilutionMl = withIce
-    ? mixer.isNeat
-      ? base.abv >= 55
-        ? 14
-        : base.abv <= 30
-        ? 6
-        : 10
-      : mixer.id === "water"
-      ? 12
-      : Math.round(clamp(14 + (base.abv - REF_ABV) * 0.15, 10, 22))
+    ? Math.round(baseDilution * ICE_DILUTION_FACTOR[iceStyle])
     : 0;
 
   const totalMl = baseMl + mixerMl + dilutionMl;
@@ -462,6 +603,7 @@ export function computeMix(params: {
     garnish,
     mode,
     withIce,
+    iceStyle,
     glassType,
     baseMl,
     mixerMl,
@@ -477,7 +619,9 @@ export function computeMix(params: {
     bubbleIntensity,
     balanceScore,
     explanation,
-    steps: buildSteps(base, mixer, garnish, withIce, baseMl, mixerMl),
+    steps: buildSteps(base, mixer, garnish, iceStyle, baseMl, mixerMl),
     resultingFlavor,
+    resultingStages: buildResultingStages(base, mixer, garnish, iceStyle),
+    etiquetteLine: buildEtiquetteLine(base, mixer, glassType, iceStyle),
   };
 }

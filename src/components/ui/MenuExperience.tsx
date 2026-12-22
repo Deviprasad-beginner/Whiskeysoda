@@ -140,7 +140,7 @@ export function MenuExperience() {
           {/* Top Shelf Filter Overlay */}
           <div className="pointer-events-none absolute top-5 right-6 left-6 z-20 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-mono text-[10px] tracking-[0.24em] text-[#b8955a]/90 uppercase">
+              <p className="text-[10px] tracking-[0.24em] text-[#b8955a]/90 uppercase">
                 Select a bottle from the cellar
               </p>
               <h1 className="mt-1 font-serif text-2xl font-normal text-[#ebe2d3] sm:text-3xl">
@@ -180,7 +180,7 @@ export function MenuExperience() {
           </div>
 
           {/* Quiet Hover Readout Bar */}
-          <div className="flex items-center justify-between border-t border-white/[0.08] bg-[#0a0908] px-6 py-3 font-mono text-[11px] text-[#f4eee4]/55">
+          <div className="flex items-center justify-between border-t border-white/[0.08] bg-[#0a0908] px-6 py-3 text-[11px] text-[#f4eee4]/58">
             <span>
               {hoveredBase
                 ? `${hoveredBase.name} · ${hoveredBase.abvLabel}`
@@ -198,14 +198,14 @@ export function MenuExperience() {
           <div className="relative h-[270px] w-full shrink-0 border-b border-white/[0.08]">
             <div className="pointer-events-none absolute top-3.5 right-4 left-4 z-20 flex items-start justify-between">
               <div>
-                <p className="font-mono text-[9px] tracking-[0.22em] text-[#d6b27e]/90 uppercase">
+                <p className="text-[10px] tracking-[0.22em] text-[#d6b27e]/90 uppercase">
                   {active.serve.origin}
                 </p>
                 <p className="font-serif text-lg text-[#f7f2ea]">
                   {active.serve.signatureName}
                 </p>
               </div>
-              <span className="font-mono text-[10px] text-[#f4eee4]/55">
+              <span className="font-serif text-[12px] text-[#f4eee4]/60 tabular-nums">
                 {active.serve.priceBand}
               </span>
             </div>
@@ -217,13 +217,13 @@ export function MenuExperience() {
             <div className="space-y-5">
               <div className="flex items-end justify-between border-b border-white/[0.08] pb-4">
                 <div>
-                  <p className="font-mono text-[10px] tracking-[0.2em] text-[#f4eee4]/40 uppercase">
+                  <p className="text-[10px] tracking-[0.2em] text-[#f4eee4]/45 uppercase">
                     {active.base.name}
                   </p>
-                  <div className="mt-1 flex items-baseline gap-2 font-serif text-3xl text-[#f7f2ea]">
+                  <div className="mt-1 flex items-baseline gap-2 font-serif text-3xl text-[#f7f2ea] tabular-nums">
                     <span>{active.serve.pourMl} ml</span>
                     {active.mixer.isNeat ? (
-                      <span className="font-mono text-xs tracking-[0.18em] text-[#d6b27e] uppercase">
+                      <span className="font-serif text-sm tracking-[0.14em] text-[#d6b27e] italic uppercase">
                         neat
                       </span>
                     ) : (
@@ -235,7 +235,7 @@ export function MenuExperience() {
                       </>
                     )}
                   </div>
-                  <p className="mt-1 font-mono text-[11px] text-[#f4eee4]/50">
+                  <p className="mt-1 text-[12px] text-[#f4eee4]/55">
                     {active.mixer.isNeat ? "No mixer" : active.mixer.shortName}
                     {active.serve.recommendedIce ? " · Ice" : " · No ice"}
                     {active.garnish.kind !== "none"
@@ -244,17 +244,17 @@ export function MenuExperience() {
                   </p>
                 </div>
 
-                <div className="text-right font-mono">
-                  <div className="text-xs text-[#d6b27e]">
+                <div className="text-right tabular-nums">
+                  <div className="font-serif text-sm text-[#d6b27e] italic">
                     {active.serve.ratioLabel}
                   </div>
-                  <div className="mt-0.5 text-[10px] text-[#f4eee4]/45">
+                  <div className="mt-0.5 text-[11px] text-[#f4eee4]/48">
                     {active.base.abvLabel}
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-x-3.5 gap-y-1 font-mono text-[10px] tracking-[0.14em] text-[#f4eee4]/55 uppercase">
+              <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[10px] tracking-[0.16em] text-[#f4eee4]/58 uppercase">
                 {active.base.tastingNotes.map((note) => (
                   <span key={note}>{note}</span>
                 ))}
@@ -262,7 +262,7 @@ export function MenuExperience() {
 
               <div className="space-y-3 text-xs leading-relaxed">
                 <div>
-                  <span className="block font-mono text-[10px] tracking-[0.2em] text-[#d6b27e]/80 uppercase">
+                  <span className="block text-[10px] tracking-[0.2em] text-[#d6b27e]/85 uppercase">
                     Why it works
                   </span>
                   <p className="mt-1 text-[#f4eee4]/75">
@@ -270,14 +270,14 @@ export function MenuExperience() {
                   </p>
                 </div>
                 <div>
-                  <span className="block font-mono text-[10px] tracking-[0.2em] text-[#d6b27e]/80 uppercase">
+                  <span className="block text-[10px] tracking-[0.2em] text-[#d6b27e]/85 uppercase">
                     Serve tip
                   </span>
                   <p className="mt-1 text-[#f4eee4]/60">
                     {active.serve.proTip}
                   </p>
                 </div>
-                <p className="border-t border-white/[0.08] pt-3 font-mono text-[11px] text-[#f4eee4]/45">
+                <p className="border-t border-white/[0.08] pt-3 text-[12px] text-[#f4eee4]/48 italic">
                   {active.serve.altServe}
                 </p>
               </div>
@@ -291,6 +291,9 @@ export function MenuExperience() {
               Prepare in Tasting Room
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
+            <p className="mt-4 text-center text-[10px] tracking-[0.22em] text-[#ebe2d3]/28 uppercase">
+              Enjoy responsibly · 21+
+            </p>
           </div>
         </aside>
       </div>

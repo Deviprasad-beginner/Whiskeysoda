@@ -2,7 +2,15 @@ export type BeverageCategory = "whisky" | "rum" | "vodka";
 
 export type GlassType = "rocks" | "highball" | "wine" | "rum";
 
+export type IceStyle = "none" | "sphere" | "large-cube" | "cubes";
+
 export type MixingMode = "classic" | "golden" | "personal";
+
+export interface TastingStages {
+  nose: string;
+  palate: string;
+  finish: string;
+}
 
 export type FeedbackTag =
   | "too_strong"
@@ -47,6 +55,8 @@ export interface BaseBeverage {
   /** Suggested garnish ids */
   garnishAffinities: string[];
   tastingNotes: string[];
+  /** Stage-by-stage sensory notes for bottle inspection */
+  tastingStages: TastingStages;
 }
 
 export interface MixerOption {
@@ -100,6 +110,7 @@ export interface ComputedMix {
   garnish: GarnishOption;
   mode: MixingMode;
   withIce: boolean;
+  iceStyle: IceStyle;
   glassType: GlassType;
   baseMl: number;
   mixerMl: number;
@@ -129,6 +140,10 @@ export interface ComputedMix {
   steps: string[];
   /** Resulting flavor profile after mixing */
   resultingFlavor: FlavorVector;
+  /** Adapted Nose → Palate → Finish notes for the mixed glass */
+  resultingStages: TastingStages;
+  /** Quiet serve-glass etiquette context line */
+  etiquetteLine: string;
 }
 
 export interface SavedPour {
@@ -138,6 +153,7 @@ export interface SavedPour {
   mixerId: string;
   garnishId: string;
   withIce: boolean;
+  iceStyle?: IceStyle;
   mode: MixingMode;
   baseMl: number;
   mixerMl: number;

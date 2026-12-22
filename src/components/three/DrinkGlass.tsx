@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import type { GarnishOption, GlassType } from "@/engine/types";
+import type { GarnishOption, GlassType, IceStyle } from "@/engine/types";
 import {
   createGlassGeometry,
   createLiquidGeometry,
@@ -20,6 +20,7 @@ export interface DrinkGlassProps {
   fillLevel: number;
   bubbleIntensity: number;
   withIce: boolean;
+  iceStyle?: IceStyle;
   garnish: GarnishOption;
   pourColor?: string;
   pourTrigger?: number;
@@ -44,18 +45,6 @@ interface BubbleSeed {
   size: number;
 }
 
-interface DropletState {
-  active: boolean;
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  life: number;
-  size: number;
-}
-
 function makeBubbleSeeds(): BubbleSeed[] {
   const seeds: BubbleSeed[] = [];
   for (let i = 0; i < BUBBLE_COUNT; i++) {
@@ -68,20 +57,6 @@ function makeBubbleSeeds(): BubbleSeed[] {
     });
   }
   return seeds;
-}
-
-function makeInitialDroplets(): DropletState[] {
-  return Array.from({ length: DROPLET_COUNT }, () => ({
-    active: false,
-    x: 0,
-    y: 0,
-    z: 0,
-    vx: 0,
-    vy: 0,
-    vz: 0,
-    life: 0,
-    size: 0.024,
-  }));
 }
 
 const BUBBLE_SEEDS = makeBubbleSeeds();
@@ -135,6 +110,7 @@ export function DrinkGlass({
   fillLevel,
   bubbleIntensity,
   withIce,
+  iceStyle,
   garnish,
   pourColor = "#e7f4f8",
   pourTrigger = 0,
@@ -146,6 +122,8 @@ export function DrinkGlass({
   grounded = false,
   onClick,
 }: DrinkGlassProps) {
+  const resolvedIceStyle: IceStyle = iceStyle ?? (withIce ? "cubes" : "none");
+  const hasIce = resolvedIceStyle !== "none";
   const rootRef = useRef<THREE.Group>(null);
   const liquidGroupRef = useRef<THREE.Group>(null);
   const liquidMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
@@ -194,6 +172,7 @@ export function DrinkGlass({
     () => new RoundedBoxGeometry(1, 0.9, 0.96, 5, 0.22),
     []
   );
+  const iceSphereGeo = useMemo(() => new THREE.SphereGeometry(0.5, 42, 32), []);
   const condensationBump = useMemo(() => createCondensationTexture(), []);
 
   useEffect(() => {
@@ -221,30 +200,69 @@ export function DrinkGlass({
   useEffect(() => {
     return () => {
       iceGeo.dispose();
+      iceSphereGeo.dispose();
       condensationBump.dispose();
     };
-  }, [iceGeo, condensationBump]);
+  }, [iceGeo, iceSphereGeo, condensationBump]);
 
   const iceLayout = useMemo(() => {
+    if (resolvedIceStyle === "none") return [];
+
+    if (resolvedIceStyle === "sphere") {
+      const s =
+        glassType === "highball"
+          ? 0.62
+          : glassType === "wine"
+          ? 0.48
+          : 0.72;
+      return [
+        {
+          pos: [0, 0, 0] as const,
+          rot: [0.12, 0.4, 0.08] as const,
+          s,
+          depth: s * 0.28,
+          isSphere: true,
+        },
+      ];
+    }
+
+    if (resolvedIceStyle === "large-cube") {
+      const s =
+        glassType === "highball"
+          ? 0.56
+          : glassType === "wine"
+          ? 0.44
+          : 0.62;
+      return [
+        {
+          pos: [0, 0, 0] as const,
+          rot: [0.14, 0.46, -0.09] as const,
+          s,
+          depth: s * 0.34,
+          isSphere: false,
+        },
+      ];
+    }
+
     if (glassType === "highball") {
       return [
-        { pos: [0.08, 0, -0.05] as const, rot: [0.28, 0.4, 0.14] as const, s: 0.34, depth: 0.2 },
-        { pos: [-0.08, 0, 0.08] as const, rot: [-0.2, 0.88, 0.25] as const, s: 0.32, depth: 0.56 },
-        { pos: [0.02, 0, 0.03] as const, rot: [0.35, 0.2, -0.24] as const, s: 0.31, depth: 0.94 },
+        { pos: [0.08, 0, -0.05] as const, rot: [0.28, 0.4, 0.14] as const, s: 0.34, depth: 0.2, isSphere: false },
+        { pos: [-0.08, 0, 0.08] as const, rot: [-0.2, 0.88, 0.25] as const, s: 0.32, depth: 0.56, isSphere: false },
+        { pos: [0.02, 0, 0.03] as const, rot: [0.35, 0.2, -0.24] as const, s: 0.31, depth: 0.94, isSphere: false },
       ];
     }
     if (glassType === "wine") {
       return [
-        { pos: [0.1, 0, -0.04] as const, rot: [0.3, 0.5, 0.12] as const, s: 0.24, depth: 0.18 },
-        { pos: [-0.11, 0, 0.06] as const, rot: [-0.22, 0.9, 0.28] as const, s: 0.22, depth: 0.24 },
+        { pos: [0.1, 0, -0.04] as const, rot: [0.3, 0.5, 0.12] as const, s: 0.24, depth: 0.18, isSphere: false },
+        { pos: [-0.11, 0, 0.06] as const, rot: [-0.22, 0.9, 0.28] as const, s: 0.22, depth: 0.24, isSphere: false },
       ];
     }
     return [
-      { pos: [-0.13, 0, -0.04] as const, rot: [0.24, 0.55, 0.2] as const, s: 0.38, depth: 0.18 },
-      { pos: [0.16, 0, 0.11] as const, rot: [-0.24, 0.22, -0.3] as const, s: 0.34, depth: 0.26 },
-      { pos: [0.02, 0, -0.18] as const, rot: [0.16, 0.95, 0.18] as const, s: 0.28, depth: 0.52 },
+      { pos: [-0.13, 0, -0.04] as const, rot: [0.24, 0.55, 0.2] as const, s: 0.38, depth: 0.18, isSphere: false },
+      { pos: [0.16, 0, 0.11] as const, rot: [-0.24, 0.22, -0.3] as const, s: 0.34, depth: 0.26, isSphere: false },
+      { pos: [0.02, 0, -0.18] as const, rot: [0.16, 0.95, 0.18] as const, s: 0.28, depth: 0.52, isSphere: false },
     ];
-  }, [glassType]);
+  }, [glassType, resolvedIceStyle]);
 
   const fluteAngles = useMemo(
     () => Array.from({ length: 16 }, (_, i) => (i / 16) * Math.PI * 2),
@@ -376,17 +394,19 @@ export function DrinkGlass({
     }
 
     // Weighted, calm ice settling
-    if (iceGroupRef.current && withIce) {
+    if (iceGroupRef.current && hasIce) {
       iceGroupRef.current.children.forEach((child, idx) => {
         const cfg = iceLayout[idx];
         if (!cfg) return;
         const targetY = Math.max(
-          dims.liquidBottomY + cfg.s * 0.44,
+          dims.liquidBottomY + cfg.s * (cfg.isSphere ? 0.48 : 0.44),
           liveTopY - cfg.depth
         );
-        child.position.y = targetY + Math.sin(t * 0.75 + idx * 2.1) * 0.006;
-        child.rotation.x = cfg.rot[0] + Math.sin(t * 0.5 + idx) * 0.015;
-        child.rotation.z = cfg.rot[2] + Math.cos(t * 0.45 + idx) * 0.015;
+        child.position.y = targetY + Math.sin(t * 0.75 + idx * 2.1) * 0.005;
+        if (!cfg.isSphere) {
+          child.rotation.x = cfg.rot[0] + Math.sin(t * 0.5 + idx) * 0.012;
+          child.rotation.z = cfg.rot[2] + Math.cos(t * 0.45 + idx) * 0.012;
+        }
       });
     }
 
@@ -537,13 +557,13 @@ export function DrinkGlass({
           <meshBasicMaterial color="#fff7e2" transparent opacity={0.68} />
         </mesh>
 
-        {/* Hand-carved clear rounded ice cubes */}
-        {withIce && (
+        {/* Hand-carved clear ice (sphere, large king cube, or multiple cubes) */}
+        {hasIce && (
           <group ref={iceGroupRef} renderOrder={2}>
             {iceLayout.map((cfg, i) => (
               <mesh
-                key={i}
-                geometry={iceGeo}
+                key={`${resolvedIceStyle}-${i}`}
+                geometry={cfg.isSphere ? iceSphereGeo : iceGeo}
                 scale={cfg.s}
                 position={[cfg.pos[0], liquidTopY - cfg.depth, cfg.pos[2]]}
                 rotation={cfg.rot}
@@ -551,13 +571,13 @@ export function DrinkGlass({
               >
                 <meshPhysicalMaterial
                   color="#eef7fc"
-                  roughness={0.08}
+                  roughness={cfg.isSphere ? 0.05 : 0.08}
                   metalness={0.08}
                   clearcoat={1}
-                  clearcoatRoughness={0.06}
+                  clearcoatRoughness={cfg.isSphere ? 0.04 : 0.06}
                   transparent
-                  opacity={0.42}
-                  envMapIntensity={2.0}
+                  opacity={cfg.isSphere ? 0.36 : 0.42}
+                  envMapIntensity={cfg.isSphere ? 2.3 : 2.0}
                 />
               </mesh>
             ))}
@@ -619,12 +639,12 @@ export function DrinkGlass({
         <mesh geometry={glassGeo} castShadow receiveShadow renderOrder={4}>
           <meshPhysicalMaterial
             color="#fffcf5"
-            roughness={withIce ? 0.09 : 0.04}
+            roughness={hasIce ? 0.09 : 0.04}
             metalness={0.12}
             clearcoat={1}
-            clearcoatRoughness={withIce ? 0.14 : 0.03}
-            bumpMap={withIce ? condensationBump : undefined}
-            bumpScale={withIce ? 0.008 : 0}
+            clearcoatRoughness={hasIce ? 0.14 : 0.03}
+            bumpMap={hasIce ? condensationBump : undefined}
+            bumpScale={hasIce ? 0.008 : 0}
             envMapIntensity={2.1}
             transparent
             opacity={0.22}

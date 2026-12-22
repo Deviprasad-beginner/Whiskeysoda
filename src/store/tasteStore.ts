@@ -6,6 +6,7 @@ import { getBaseById, getGarnishById, getMixerById } from "@/engine/catalog";
 import { INITIAL_TASTE_PROFILE, applyFeedback, computeMix } from "@/engine/mixingEngine";
 import type {
   FeedbackTag,
+  IceStyle,
   MixingMode,
   PersonalTasteProfile,
   SavedPour,
@@ -17,6 +18,8 @@ interface TasteState {
   garnishId: string;
   mode: MixingMode;
   withIce: boolean;
+  iceStyle: IceStyle;
+  soundEnabled: boolean;
   customMixerMl?: number;
   profile: PersonalTasteProfile;
   history: SavedPour[];
@@ -27,7 +30,9 @@ interface TasteState {
   setMixerId: (id: string) => void;
   setGarnishId: (id: string) => void;
   setMode: (mode: MixingMode) => void;
+  setIceStyle: (style: IceStyle) => void;
   toggleIce: () => void;
+  toggleSound: () => void;
   setCustomMixerMl: (ml?: number) => void;
   triggerPour: () => void;
   loadPour: (entry: SavedPour) => void;
@@ -43,6 +48,8 @@ export const useTasteStore = create<TasteState>()(
       garnishId: "orange",
       mode: "classic",
       withIce: true,
+      iceStyle: "large-cube",
+      soundEnabled: false,
       customMixerMl: undefined,
       profile: INITIAL_TASTE_PROFILE,
       history: [],
@@ -78,9 +85,28 @@ export const useTasteStore = create<TasteState>()(
           pourKind: "top",
         })),
 
+      setIceStyle: (iceStyle) =>
+        set({
+          iceStyle,
+          withIce: iceStyle !== "none",
+        }),
+
       toggleIce: () =>
+        set((s) => {
+          const nextWithIce = !s.withIce;
+          return {
+            withIce: nextWithIce,
+            iceStyle: nextWithIce
+              ? s.iceStyle === "none"
+                ? "large-cube"
+                : s.iceStyle
+              : "none",
+          };
+        }),
+
+      toggleSound: () =>
         set((s) => ({
-          withIce: !s.withIce,
+          soundEnabled: !s.soundEnabled,
         })),
 
       setCustomMixerMl: (customMixerMl) =>
@@ -93,15 +119,20 @@ export const useTasteStore = create<TasteState>()(
         set((s) => ({ pourVersion: s.pourVersion + 1, pourKind: "reset" })),
 
       loadPour: (entry) =>
-        set((s) => ({
-          baseId: getBaseById(entry.baseId).id,
-          mixerId: getMixerById(entry.mixerId).id,
-          garnishId: getGarnishById(entry.garnishId).id,
-          mode: entry.mode,
-          withIce: entry.withIce,
-          customMixerMl: undefined,
-          pourVersion: s.pourVersion + 1,
-        })),
+        set((s) => {
+          const iceStyle: IceStyle =
+            entry.iceStyle ?? (entry.withIce ? "large-cube" : "none");
+          return {
+            baseId: getBaseById(entry.baseId).id,
+            mixerId: getMixerById(entry.mixerId).id,
+            garnishId: getGarnishById(entry.garnishId).id,
+            mode: entry.mode,
+            withIce: iceStyle !== "none",
+            iceStyle,
+            customMixerMl: undefined,
+            pourVersion: s.pourVersion + 1,
+          };
+        }),
 
       submitFeedback: (tag) => {
         const s = get();
@@ -111,6 +142,7 @@ export const useTasteStore = create<TasteState>()(
           garnishId: s.garnishId,
           mode: s.mode,
           withIce: s.withIce,
+          iceStyle: s.iceStyle,
           profile: s.profile,
           customMixerMl: s.customMixerMl,
         });
@@ -122,6 +154,7 @@ export const useTasteStore = create<TasteState>()(
           mixerId: s.mixerId,
           garnishId: s.garnishId,
           withIce: s.withIce,
+          iceStyle: s.iceStyle,
           mode: s.mode,
           baseMl: currentMix.baseMl,
           mixerMl: currentMix.mixerMl,

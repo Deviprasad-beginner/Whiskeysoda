@@ -138,8 +138,10 @@ export function LandingExperience() {
         ))}
       </div>
 
-      <footer className="relative z-10 border-t border-white/[0.06] py-10 text-center text-[11px] tracking-[0.14em] text-[#f4eee4]/35 uppercase">
+      <footer className="relative z-10 border-t border-white/[0.06] py-10 text-center text-[11px] tracking-[0.14em] text-[#ebe2d3]/35 uppercase">
         Soda Whiskey · Lemon model CC0 Poly Haven
+        <span className="mx-3 text-[#ebe2d3]/20">|</span>
+        <span className="text-[#ebe2d3]/30">Enjoy responsibly · 21+</span>
       </footer>
     </main>
   );

@@ -14,6 +14,14 @@ describe("catalog", () => {
     expect(BASE_BEVERAGES.filter((b) => b.category === "rum")).toHaveLength(6);
     expect(BASE_BEVERAGES.filter((b) => b.category === "vodka")).toHaveLength(5);
   });
+
+  it("provides Nose, Palate, and Finish tasting stages for all 17 bottles", () => {
+    for (const bottle of BASE_BEVERAGES) {
+      expect(bottle.tastingStages.nose.trim().length).toBeGreaterThan(10);
+      expect(bottle.tastingStages.palate.trim().length).toBeGreaterThan(10);
+      expect(bottle.tastingStages.finish.trim().length).toBeGreaterThan(10);
+    }
+  });
 });
 
 describe("mixingEngine", () => {
@@ -144,8 +152,84 @@ describe("mixingEngine", () => {
           expect(mix.totalMl).toBeGreaterThan(0);
           expect(mix.finalAbv).toBeGreaterThan(0);
           expect(mix.finalAbv).toBeLessThanOrEqual(base.abv);
+          expect(mix.etiquetteLine.length).toBeGreaterThan(10);
+          expect(mix.resultingStages.nose.length).toBeGreaterThan(8);
+          expect(mix.resultingStages.palate.length).toBeGreaterThan(8);
+          expect(mix.resultingStages.finish.length).toBeGreaterThan(8);
         }
       }
     }
+  });
+
+  it("scales dilution monotonically across ice styles (none < sphere < large-cube < cubes)", () => {
+    const none = computeMix({
+      baseId: "jw-black",
+      mixerId: "soda",
+      garnishId: "orange",
+      mode: "classic",
+      withIce: false,
+      iceStyle: "none",
+      profile: INITIAL_TASTE_PROFILE,
+    });
+    const sphere = computeMix({
+      baseId: "jw-black",
+      mixerId: "soda",
+      garnishId: "orange",
+      mode: "classic",
+      withIce: true,
+      iceStyle: "sphere",
+      profile: INITIAL_TASTE_PROFILE,
+    });
+    const largeCube = computeMix({
+      baseId: "jw-black",
+      mixerId: "soda",
+      garnishId: "orange",
+      mode: "classic",
+      withIce: true,
+      iceStyle: "large-cube",
+      profile: INITIAL_TASTE_PROFILE,
+    });
+    const cubes = computeMix({
+      baseId: "jw-black",
+      mixerId: "soda",
+      garnishId: "orange",
+      mode: "classic",
+      withIce: true,
+      iceStyle: "cubes",
+      profile: INITIAL_TASTE_PROFILE,
+    });
+
+    expect(none.dilutionMl).toBe(0);
+    expect(none.withIce).toBe(false);
+    expect(sphere.dilutionMl).toBeGreaterThan(0);
+    expect(sphere.dilutionMl).toBeLessThan(largeCube.dilutionMl);
+    expect(largeCube.dilutionMl).toBeLessThan(cubes.dilutionMl);
+  });
+
+  it("adapts tasting stages and etiquette line for neat vs mixed serves", () => {
+    const neat = computeMix({
+      baseId: "amrut-fusion",
+      mixerId: "neat",
+      garnishId: "none",
+      mode: "classic",
+      withIce: false,
+      iceStyle: "none",
+      profile: INITIAL_TASTE_PROFILE,
+    });
+    const soda = computeMix({
+      baseId: "amrut-fusion",
+      mixerId: "soda",
+      garnishId: "orange",
+      mode: "classic",
+      withIce: true,
+      iceStyle: "large-cube",
+      profile: INITIAL_TASTE_PROFILE,
+    });
+
+    expect(neat.resultingStages.nose).toBe(neat.base.tastingStages.nose);
+    expect(neat.etiquetteLine).toContain("30 seconds");
+    expect(soda.resultingStages.nose).not.toBe(soda.base.tastingStages.nose);
+    expect(soda.resultingStages.nose.toLowerCase()).toContain("orange");
+    expect(soda.etiquetteLine.toLowerCase()).toContain("highball");
   });
 });

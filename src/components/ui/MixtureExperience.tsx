@@ -10,6 +10,8 @@ import {
   Droplets,
   RotateCcw,
   SlidersHorizontal,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -22,8 +24,14 @@ import { computeMix } from "@/engine/mixingEngine";
 import type {
   FeedbackTag,
   FlavorVector,
+  IceStyle,
   MixingMode,
 } from "@/engine/types";
+import {
+  playFizzHiss,
+  playIceClink,
+  playPourMurmur,
+} from "@/lib/soundEffects";
 import { useTasteStore } from "@/store/tasteStore";
 
 const MixtureStage = dynamic(
@@ -43,6 +51,20 @@ const MODES: Array<{ id: MixingMode; label: string }> = [
   { id: "golden", label: "Measured" },
   { id: "personal", label: "Personal" },
 ];
+
+const ICE_STYLES: Array<{ id: IceStyle; label: string }> = [
+  { id: "none", label: "None" },
+  { id: "sphere", label: "Single Sphere" },
+  { id: "large-cube", label: "Large Cube" },
+  { id: "cubes", label: "Cubes" },
+];
+
+const ICE_LABELS: Record<IceStyle, string> = {
+  none: "",
+  sphere: "Single sphere",
+  "large-cube": "Large cube",
+  cubes: "Cubes",
+};
 
 const FEEDBACK_TAGS: Array<{ id: FeedbackTag; label: string }> = [
   { id: "too_strong", label: "Lighter" },
@@ -94,6 +116,8 @@ export function MixtureExperience() {
     garnishId,
     mode,
     withIce,
+    iceStyle,
+    soundEnabled,
     customMixerMl,
     profile,
     history,
@@ -102,7 +126,8 @@ export function MixtureExperience() {
     setMixerId,
     setGarnishId,
     setMode,
-    toggleIce,
+    setIceStyle,
+    toggleSound,
     setCustomMixerMl,
     triggerPour,
     loadPour: loadPourFromStore,
@@ -118,11 +143,43 @@ export function MixtureExperience() {
         garnishId,
         mode,
         withIce,
+        iceStyle,
         profile,
         customMixerMl,
       }),
-    [baseId, mixerId, garnishId, mode, withIce, profile, customMixerMl]
+    [baseId, mixerId, garnishId, mode, withIce, iceStyle, profile, customMixerMl]
   );
+
+  const activeIceStyle: IceStyle = mix.iceStyle;
+
+  const handleSelectMixer = (id: string) => {
+    setMixerId(id);
+    if (soundEnabled) {
+      const nextMixer = getMixerById(id);
+      if (nextMixer.carbonation > 0) {
+        playFizzHiss();
+      } else {
+        playPourMurmur(900);
+      }
+    }
+  };
+
+  const handleSelectIceStyle = (style: IceStyle) => {
+    setIceStyle(style);
+    if (soundEnabled) {
+      playIceClink(style);
+    }
+  };
+
+  const handlePour = () => {
+    triggerPour();
+    if (soundEnabled) {
+      playPourMurmur(1200);
+      if (mix.mixer.carbonation > 0) {
+        window.setTimeout(() => playFizzHiss(), 280);
+      }
+    }
+  };
 
   const minSlider = mix.mixer.isNeat
     ? 0
@@ -233,29 +290,52 @@ export function MixtureExperience() {
       <div className="grid min-h-[calc(100vh-3.5rem)] lg:grid-cols-[1.45fr_0.55fr]">
         {/* Left: Live 3D Glass Stage */}
         <section className="relative flex flex-col border-b border-white/[0.08] lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:border-r lg:border-b-0">
-          <div className="pointer-events-none absolute top-5 right-6 left-6 z-10 flex items-start justify-between">
-            <div>
-              <p className="font-mono text-[10px] tracking-[0.24em] text-[#b8955a]/85 uppercase">
-                {mix.base.category} · {mix.base.abvLabel}
+          <div className="pointer-events-none absolute top-5 right-6 left-6 z-10 flex items-start justify-between gap-4">
+            <div className="max-w-md">
+              <p className="text-[11px] tracking-[0.22em] text-[#b8955a]/90 uppercase">
+                {mix.base.category} · <span className="tabular-nums">{mix.base.abvLabel}</span>
               </p>
               <h1 className="mt-1 font-serif text-2xl font-normal text-[#ebe2d3] sm:text-3xl">
                 {mix.base.name}
               </h1>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-[#ebe2d3]/58 italic">
+                {mix.etiquetteLine}
+              </p>
               <Link
                 href="/menu"
-                className="pointer-events-auto mt-1.5 inline-block border-b border-white/20 pb-0.5 font-mono text-[10px] tracking-[0.18em] text-[#ebe2d3]/55 uppercase transition hover:border-[#b8955a] hover:text-[#b8955a]"
+                className="pointer-events-auto mt-2 inline-block border-b border-white/20 pb-0.5 text-[10px] tracking-[0.2em] text-[#ebe2d3]/55 uppercase transition hover:border-[#b8955a] hover:text-[#b8955a]"
               >
                 Change bottle →
               </Link>
             </div>
-            <button
-              type="button"
-              onClick={triggerPour}
-              className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] tracking-[0.2em] text-[#f4eee4]/80 uppercase transition hover:border-[#d6b27e]/60 hover:text-[#d6b27e]"
-            >
-              <Droplets className="h-3 w-3" />
-              Pour
-            </button>
+            <div className="pointer-events-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleSound}
+                aria-pressed={soundEnabled}
+                aria-label={soundEnabled ? "Mute ambient bar sound" : "Enable ambient bar sound"}
+                title={soundEnabled ? "Sound on" : "Sound off"}
+                className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center border transition ${
+                  soundEnabled
+                    ? "border-[#d6b27e]/65 bg-[#d6b27e]/15 text-[#d6b27e]"
+                    : "border-white/15 bg-black/45 text-[#ebe2d3]/55 hover:border-[#d6b27e]/50 hover:text-[#ebe2d3]"
+                }`}
+              >
+                {soundEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handlePour}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 border border-white/15 bg-black/45 px-3 text-[10px] tracking-[0.2em] text-[#f4eee4]/80 uppercase transition hover:border-[#d6b27e]/60 hover:text-[#d6b27e]"
+              >
+                <Droplets className="h-3 w-3" />
+                Pour
+              </button>
+            </div>
           </div>
 
           <div className="relative h-[360px] w-full flex-1 lg:h-full">
@@ -285,12 +365,12 @@ export function MixtureExperience() {
                 >
                   <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-2.5">
                     <div>
-                      <p className="font-mono text-[9px] tracking-[0.22em] text-[#b8955a] uppercase">
+                      <p className="text-[10px] tracking-[0.2em] text-[#b8955a] uppercase">
                         {inspectTarget === "bottle"
                           ? `Pure Bottle · ${mix.base.abvLabel}`
                           : `In the Glass · ${mix.finalAbv}% ABV`}
                       </p>
-                      <p className="mt-0.5 font-serif text-base text-[#ebe2d3]">
+                      <p className="mt-0.5 font-serif text-lg text-[#ebe2d3]">
                         {inspectTarget === "bottle"
                           ? mix.base.shortName
                           : mix.mixer.isNeat
@@ -302,46 +382,50 @@ export function MixtureExperience() {
                       type="button"
                       onClick={() => setInspectTarget(null)}
                       className="cursor-pointer text-[#ebe2d3]/45 transition hover:text-[#ebe2d3]"
-                      aria-label="Close taste profile"
+                      aria-label="Close tasting notes"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
-                  <div className="mt-3 space-y-2">
-                    {FLAVOR_AXES.map((axis) => {
-                      const val =
-                        inspectTarget === "bottle"
-                          ? mix.base.flavor[axis.key]
-                          : mix.resultingFlavor[axis.key];
-                      return (
-                        <div
-                          key={axis.key}
-                          className="grid grid-cols-[64px_1fr_24px] items-center gap-2.5 text-[11px]"
-                        >
-                          <span className="text-[#ebe2d3]/60">{axis.label}</span>
-                          <div className="h-px bg-white/15">
-                            <motion.div
-                              className="h-[2px] -translate-y-[0.5px] bg-[#b8955a]"
-                              initial={false}
-                              animate={{
-                                width: `${Math.max(4, (val / 10) * 100)}%`,
-                              }}
-                              transition={{ duration: 0.35, ease: "easeOut" }}
-                            />
+                  {/* Tasting Notes by Stage: Nose → Palate → Finish */}
+                  {(() => {
+                    const stages =
+                      inspectTarget === "bottle"
+                        ? mix.base.tastingStages
+                        : mix.resultingStages;
+                    const rows = [
+                      { label: "Nose", text: stages.nose },
+                      { label: "Palate", text: stages.palate },
+                      { label: "Finish", text: stages.finish },
+                    ];
+                    return (
+                      <dl className="mt-3 space-y-2.5">
+                        {rows.map((row) => (
+                          <div
+                            key={row.label}
+                            className="grid grid-cols-[52px_1fr] items-baseline gap-2.5"
+                          >
+                            <dt className="font-serif text-[11px] tracking-[0.06em] text-[#d6b27e] italic">
+                              {row.label}
+                            </dt>
+                            <dd className="text-[12px] leading-snug text-[#ebe2d3]/82">
+                              {row.text}
+                            </dd>
                           </div>
-                          <span className="text-right font-mono text-[10px] text-[#ebe2d3]/50">
-                            {val.toFixed(1)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        ))}
+                      </dl>
+                    );
+                  })()}
 
-                  <p className="mt-3 border-t border-white/[0.08] pt-2.5 font-mono text-[10px] text-[#ebe2d3]/45">
+                  <p className="mt-3 border-t border-white/[0.08] pt-2.5 text-[11px] tracking-[0.08em] text-[#ebe2d3]/48">
                     {inspectTarget === "bottle"
                       ? mix.base.tastingNotes.join(" · ")
-                      : `${mix.ratioLabel}${withIce ? " · Ice" : ""}${
+                      : `${mix.ratioLabel}${
+                          activeIceStyle !== "none"
+                            ? ` · ${ICE_LABELS[activeIceStyle]}`
+                            : ""
+                        }${
                           mix.garnish.kind !== "none"
                             ? ` · ${mix.garnish.shortName}`
                             : ""
@@ -352,15 +436,15 @@ export function MixtureExperience() {
             </AnimatePresence>
 
             {!inspectTarget && (
-              <p className="pointer-events-none absolute bottom-4 left-6 z-10 font-mono text-[10px] tracking-[0.18em] text-[#ebe2d3]/38 uppercase">
-                Tap bottle or glass for taste profile
+              <p className="pointer-events-none absolute bottom-4 left-6 z-10 text-[10px] tracking-[0.18em] text-[#ebe2d3]/42 uppercase">
+                Tap bottle or glass for tasting notes
               </p>
             )}
           </div>
 
           {/* Quiet single-line readout under the glass */}
-          <div className="flex items-center justify-between border-t border-white/[0.08] bg-[#0b0907] px-6 py-3 font-mono text-[11px] text-[#ebe2d3]/55">
-            <span>{mix.ratioLabel}</span>
+          <div className="flex items-center justify-between border-t border-white/[0.08] bg-[#0b0907] px-6 py-3 text-[12px] text-[#ebe2d3]/60 tabular-nums">
+            <span className="font-serif italic">{mix.ratioLabel}</span>
             <span>{mix.totalMl} ml served</span>
             <span className="text-[#b8955a]">{mix.finalAbv}% ABV in glass</span>
           </div>
@@ -372,13 +456,13 @@ export function MixtureExperience() {
           <div className="px-6 py-6 sm:px-9">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="font-mono text-[10px] tracking-[0.24em] text-[#f4eee4]/40 uppercase">
+                <p className="text-[10px] tracking-[0.24em] text-[#f4eee4]/42 uppercase">
                   Pour
                 </p>
-                <div className="mt-1 flex items-baseline gap-2.5 font-serif text-4xl font-normal tracking-tight text-[#f7f2ea] sm:text-5xl">
+                <div className="mt-1 flex items-baseline gap-2.5 font-serif text-4xl font-normal tracking-tight text-[#f7f2ea] tabular-nums sm:text-5xl">
                   <span>{mix.baseMl} ml</span>
                   {mix.mixer.isNeat ? (
-                    <span className="font-mono text-sm tracking-[0.18em] text-[#d6b27e] uppercase">
+                    <span className="font-serif text-base tracking-[0.14em] text-[#d6b27e] italic uppercase">
                       neat
                     </span>
                   ) : (
@@ -388,10 +472,10 @@ export function MixtureExperience() {
                     </>
                   )}
                 </div>
-                <p className="mt-1.5 font-mono text-[11px] text-[#f4eee4]/45">
+                <p className="mt-1.5 text-[12px] text-[#f4eee4]/52">
                   {mix.base.shortName}
                   {mix.mixer.isNeat ? "" : ` + ${mix.mixer.shortName}`}
-                  {withIce ? " · Ice" : ""}
+                  {activeIceStyle !== "none" ? ` · ${ICE_LABELS[activeIceStyle]}` : ""}
                   {mix.garnish.kind !== "none" ? ` · ${mix.garnish.shortName}` : ""}
                 </p>
               </div>
@@ -405,7 +489,7 @@ export function MixtureExperience() {
                       key={m.id}
                       type="button"
                       onClick={() => setMode(m.id)}
-                      className={`cursor-pointer px-3.5 py-2 font-mono text-[11px] tracking-[0.12em] uppercase transition ${
+                      className={`cursor-pointer px-3.5 py-2 text-[10px] tracking-[0.16em] uppercase transition ${
                         idx < MODES.length - 1 ? "border-r border-white/[0.12]" : ""
                       } ${
                         active
@@ -423,7 +507,7 @@ export function MixtureExperience() {
 
           {/* Mixer */}
           <div className="px-6 py-6 sm:px-8">
-            <p className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#ebe2d3]/40 uppercase">
+            <p className="mb-3 text-[10px] tracking-[0.22em] text-[#ebe2d3]/42 uppercase">
               Mixer
             </p>
             <div className="grid grid-cols-3 gap-2">
@@ -433,7 +517,7 @@ export function MixtureExperience() {
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => setMixerId(m.id)}
+                    onClick={() => handleSelectMixer(m.id)}
                     className={`cursor-pointer border px-2.5 py-2.5 text-center text-xs transition ${
                       active
                         ? "border-[#b8955a]/80 bg-[#b8955a]/[0.1] text-[#ebe2d3]"
@@ -447,24 +531,35 @@ export function MixtureExperience() {
             </div>
           </div>
 
-          {/* Ice + Garnish Chips */}
+          {/* Ice Style Selector */}
           <div className="px-6 py-6 sm:px-8">
-            <p className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#ebe2d3]/40 uppercase">
-              Ice &amp; Accompaniments
+            <p className="mb-3 text-[10px] tracking-[0.22em] text-[#ebe2d3]/42 uppercase">
+              Ice Style
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {ICE_STYLES.map((opt) => {
+                const active = activeIceStyle === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleSelectIceStyle(opt.id)}
+                    className={`cursor-pointer border px-2 py-2 text-center text-[11px] transition ${
+                      active
+                        ? "border-[#d6b27e]/80 bg-[#d6b27e]/[0.11] text-[#f7f2ea]"
+                        : "border-white/[0.08] text-[#f4eee4]/58 hover:border-white/25 hover:text-[#f4eee4]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="mt-5 mb-3 text-[10px] tracking-[0.22em] text-[#ebe2d3]/42 uppercase">
+              Accompaniments
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleIce}
-                className={`cursor-pointer border px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] uppercase transition ${
-                  withIce
-                    ? "border-[#d6b27e]/80 bg-[#d6b27e]/[0.1] text-[#d6b27e]"
-                    : "border-white/15 text-[#f4eee4]/45 hover:border-white/30"
-                }`}
-              >
-                Ice {withIce ? "On" : "Off"}
-              </button>
-              <span className="mx-1 h-4 w-px bg-white/10" />
               {GARNISH_OPTIONS.map((g) => {
                 const active = g.id === garnishId;
                 return (
@@ -511,7 +606,7 @@ export function MixtureExperience() {
                     initial={{ opacity: 0, y: 3 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className="font-mono text-[10px] tracking-[0.12em] text-[#d6b27e]"
+                    className="text-[11px] tracking-[0.08em] text-[#d6b27e] italic"
                   >
                     {feedbackMsg}
                   </motion.span>
@@ -520,13 +615,16 @@ export function MixtureExperience() {
                     key="details-hint"
                     type="button"
                     onClick={() => setDrawerTab("details")}
-                    className="cursor-pointer font-mono text-[10px] tracking-[0.14em] text-[#f4eee4]/35 uppercase transition hover:text-[#d6b27e]"
+                    className="cursor-pointer text-[10px] tracking-[0.16em] text-[#f4eee4]/38 uppercase transition hover:text-[#d6b27e]"
                   >
-                    Math &amp; steps →
+                    Notes &amp; steps →
                   </motion.button>
                 )}
               </AnimatePresence>
             </div>
+            <p className="mt-5 text-center text-[10px] tracking-[0.22em] text-[#ebe2d3]/28 uppercase">
+              Enjoy responsibly · 21+
+            </p>
           </div>
         </section>
       </div>
@@ -555,7 +653,7 @@ export function MixtureExperience() {
                   <button
                     type="button"
                     onClick={() => setDrawerTab("details")}
-                    className={`cursor-pointer border-b pb-1 font-mono text-[11px] tracking-[0.2em] uppercase transition ${
+                    className={`cursor-pointer border-b pb-1 text-[11px] tracking-[0.2em] uppercase transition ${
                       drawerTab === "details"
                         ? "border-[#d6b27e] text-[#f7f2ea]"
                         : "border-transparent text-[#f4eee4]/45 hover:text-[#f4eee4]"
@@ -566,13 +664,13 @@ export function MixtureExperience() {
                   <button
                     type="button"
                     onClick={() => setDrawerTab("log")}
-                    className={`cursor-pointer border-b pb-1 font-mono text-[11px] tracking-[0.2em] uppercase transition ${
+                    className={`cursor-pointer border-b pb-1 text-[11px] tracking-[0.2em] uppercase transition ${
                       drawerTab === "log"
                         ? "border-[#d6b27e] text-[#f7f2ea]"
                         : "border-transparent text-[#f4eee4]/45 hover:text-[#f4eee4]"
                     }`}
                   >
-                    Log ({history.length})
+                    Journal ({history.length})
                   </button>
                 </div>
                 <button
@@ -589,15 +687,15 @@ export function MixtureExperience() {
               <div className="flex-1 overflow-y-auto px-6 py-6">
                 {drawerTab === "details" ? (
                   <div className="space-y-7">
-                    {/* Bottle note + ABV math */}
+                    {/* Bottle note + ABV balance */}
                     <div>
-                      <p className="font-mono text-[10px] tracking-[0.22em] text-[#d6b27e] uppercase">
-                        ABV &amp; Ratio Math
+                      <p className="text-[10px] tracking-[0.22em] text-[#d6b27e] uppercase">
+                        Proportion &amp; Balance
                       </p>
                       <p className="mt-2 text-xs leading-relaxed text-[#f4eee4]/75">
                         {mix.explanation}
                       </p>
-                      <p className="mt-2 font-mono text-[11px] text-[#f4eee4]/50">
+                      <p className="mt-2 text-[12px] text-[#f4eee4]/50 italic">
                         {mix.abvNote}
                       </p>
                       <p className="mt-2 text-xs leading-relaxed text-[#f4eee4]/45">
@@ -606,28 +704,28 @@ export function MixtureExperience() {
                     </div>
 
                     {/* Volume & Strength Grid */}
-                    <div className="grid grid-cols-3 border border-white/[0.08] text-center">
+                    <div className="grid grid-cols-3 border border-white/[0.08] text-center tabular-nums">
                       <div className="border-r border-white/[0.08] py-3">
-                        <div className="text-[10px] tracking-[0.16em] text-[#f4eee4]/40 uppercase">
+                        <div className="text-[10px] tracking-[0.16em] text-[#f4eee4]/42 uppercase">
                           In-Glass
                         </div>
-                        <div className="mt-1 font-mono text-sm text-[#d6b27e]">
+                        <div className="mt-1 font-serif text-base text-[#d6b27e]">
                           {mix.finalAbv}%
                         </div>
                       </div>
                       <div className="border-r border-white/[0.08] py-3">
-                        <div className="text-[10px] tracking-[0.16em] text-[#f4eee4]/40 uppercase">
+                        <div className="text-[10px] tracking-[0.16em] text-[#f4eee4]/42 uppercase">
                           Ice Melt
                         </div>
-                        <div className="mt-1 font-mono text-sm text-[#f7f2ea]">
+                        <div className="mt-1 font-serif text-base text-[#f7f2ea]">
                           {mix.dilutionMl} ml
                         </div>
                       </div>
                       <div className="py-3">
-                        <div className="text-[10px] tracking-[0.16em] text-[#f4eee4]/40 uppercase">
+                        <div className="text-[10px] tracking-[0.16em] text-[#f4eee4]/42 uppercase">
                           Balance
                         </div>
-                        <div className="mt-1 font-mono text-sm text-[#f7f2ea]">
+                        <div className="mt-1 font-serif text-base text-[#f7f2ea]">
                           {mix.balanceScore}%
                         </div>
                       </div>
@@ -636,9 +734,9 @@ export function MixtureExperience() {
                     {/* Optional Fine-tune Slider */}
                     {!mix.mixer.isNeat && (
                       <div>
-                        <div className="mb-2 flex items-center justify-between font-mono text-[11px] text-[#f4eee4]/60">
+                        <div className="mb-2 flex items-center justify-between text-[12px] text-[#f4eee4]/65 tabular-nums">
                           <span>Fine-tune {mix.mixer.shortName}</span>
-                          <span className="text-[#d6b27e]">{mix.mixerMl} ml</span>
+                          <span className="font-serif text-[#d6b27e]">{mix.mixerMl} ml</span>
                         </div>
                         <input
                           type="range"
@@ -655,8 +753,8 @@ export function MixtureExperience() {
 
                     {/* Flavor Profile */}
                     <div>
-                      <p className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#d6b27e] uppercase">
-                        Resulting Flavor
+                      <p className="mb-3 text-[10px] tracking-[0.22em] text-[#d6b27e] uppercase">
+                        Flavor Profile
                       </p>
                       <div className="space-y-2.5">
                         {FLAVOR_AXES.map((axis) => {
@@ -666,7 +764,7 @@ export function MixtureExperience() {
                               key={axis.key}
                               className="grid grid-cols-[76px_1fr_28px] items-center gap-3 text-xs"
                             >
-                              <span className="text-[#f4eee4]/60">
+                              <span className="text-[#f4eee4]/65">
                                 {axis.label}
                               </span>
                               <div className="h-px bg-white/15">
@@ -683,7 +781,7 @@ export function MixtureExperience() {
                                   }}
                                 />
                               </div>
-                              <span className="text-right font-mono text-[11px] text-[#f4eee4]/50">
+                              <span className="text-right font-serif text-[12px] text-[#f4eee4]/55 tabular-nums">
                                 {value.toFixed(1)}
                               </span>
                             </div>
@@ -694,13 +792,13 @@ export function MixtureExperience() {
 
                     {/* Guided Pour Steps */}
                     <div>
-                      <p className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#d6b27e] uppercase">
+                      <p className="mb-3 text-[10px] tracking-[0.22em] text-[#d6b27e] uppercase">
                         Guided Pour
                       </p>
-                      <ol className="space-y-2.5 text-xs leading-relaxed text-[#f4eee4]/65">
+                      <ol className="space-y-2.5 text-xs leading-relaxed text-[#f4eee4]/68">
                         {mix.steps.map((step, i) => (
                           <li key={i} className="flex gap-3">
-                            <span className="font-mono text-[10px] text-[#d6b27e]/75">
+                            <span className="font-serif text-[11px] text-[#d6b27e]/80 italic tabular-nums">
                               0{i + 1}
                             </span>
                             <span>{step}</span>
@@ -712,7 +810,7 @@ export function MixtureExperience() {
                 ) : (
                   <div>
                     <div className="mb-4 flex items-center justify-between">
-                      <span className="font-mono text-[10px] tracking-[0.16em] text-[#f4eee4]/45 uppercase">
+                      <span className="text-[10px] tracking-[0.18em] text-[#f4eee4]/45 uppercase tabular-nums">
                         {profile.feedbackCount} rating
                         {profile.feedbackCount === 1 ? "" : "s"} saved
                       </span>
@@ -746,10 +844,10 @@ export function MixtureExperience() {
                               className="flex items-center justify-between border border-white/[0.08] p-3.5"
                             >
                               <div>
-                                <div className="text-xs font-medium text-[#f7f2ea]">
+                                <div className="font-serif text-sm text-[#f7f2ea]">
                                   {b.shortName} · {m.shortName}
                                 </div>
-                                <div className="mt-0.5 font-mono text-[10px] text-[#f4eee4]/45">
+                                <div className="mt-0.5 text-[11px] text-[#f4eee4]/48 tabular-nums">
                                   {entry.baseMl} ml / {entry.mixerMl} ml ·{" "}
                                   {entry.mode}
                                   {fbLabel ? ` · ${fbLabel}` : ""}

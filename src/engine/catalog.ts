@@ -27,6 +27,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "water", "neat", "ginger-ale"],
     garnishAffinities: ["orange", "lemon", "none"],
     tastingNotes: ["Butterscotch", "Dark fruit", "Coastal smoke"],
+    tastingStages: {
+      nose: "Sweet vanilla bean, orchard pear, and a gentle thread of peat smoke.",
+      palate: "Creamy butterscotch layered with raisin, orange peel, and soft spice.",
+      finish: "Warm and velvety with lingering coastal smoke and toasted oak.",
+    },
   },
   {
     id: "jw-red",
@@ -53,6 +58,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "ginger-ale", "cola", "water"],
     garnishAffinities: ["lemon", "orange", "lime"],
     tastingNotes: ["Crisp apple", "Cinnamon", "Peppery smoke"],
+    tastingStages: {
+      nose: "Bright green apple, fresh pear skin, and a lively hint of cinnamon.",
+      palate: "Crisp malt sweetness met by cracked black pepper and ginger warmth.",
+      finish: "Dry, zesty, and brisk with a faint curl of campfire smoke.",
+    },
   },
   {
     id: "amrut-fusion",
@@ -79,6 +89,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["water", "soda", "neat", "ginger-ale"],
     garnishAffinities: ["orange", "none", "lemon"],
     tastingNotes: ["Dark chocolate", "Spiced marmalade", "Peat smoke"],
+    tastingStages: {
+      nose: "Seville marmalade, toasted barley, and aromatic wisps of peat.",
+      palate: "Dense dark cocoa, honeyed malt, and warming Malabar spice.",
+      finish: "Long and resonant with bittersweet chocolate and dry ember smoke.",
+    },
   },
   {
     id: "glenfiddich-12",
@@ -105,6 +120,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "water", "neat", "ginger-ale"],
     garnishAffinities: ["lemon", "orange", "none"],
     tastingNotes: ["Fresh pear", "Wild honey", "Gentle oak"],
+    tastingStages: {
+      nose: "Crisp orchard pear, white blossom, and clean malted barley.",
+      palate: "Silky butterscotch, ripe tree fruit, and soft creamy pine oak.",
+      finish: "Smooth, rounded, and mellow with a delicate honeyed echo.",
+    },
   },
   {
     id: "paul-john-brilliance",
@@ -131,6 +151,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["water", "soda", "ginger-ale", "neat"],
     garnishAffinities: ["orange", "lemon", "none"],
     tastingNotes: ["Demerara sugar", "Honey", "Light cocoa"],
+    tastingStages: {
+      nose: "Sun-warmed Demerara sugar, wildflower honey, and mild baking spice.",
+      palate: "Supple spiced malt with milk chocolate, vanilla, and toasted nut.",
+      finish: "Easy, gently spiced, and softly sweet with hints of cocoa nib.",
+    },
   },
   {
     id: "monkey-shoulder",
@@ -157,6 +182,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["ginger-ale", "soda", "cola", "water"],
     garnishAffinities: ["orange", "lemon", "mint"],
     tastingNotes: ["Orange peel", "Vanilla cream", "Spiced honey"],
+    tastingStages: {
+      nose: "Zesty marmalade orange, soft vanilla pod, and fresh sweet malt.",
+      palate: "Rounded honeyed cream with nutmeg, baked apple, and citrus oil.",
+      finish: "Medium and supple with warm spiced oak and a clean zest.",
+    },
   },
 
   // ── RUM (6 iconic bottles in India) ──────────────────────────
@@ -185,6 +215,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["cola", "water", "ginger-ale", "soda"],
     garnishAffinities: ["lemon", "lime", "orange"],
     tastingNotes: ["Dark molasses", "Warm clove", "Toasted oak"],
+    tastingStages: {
+      nose: "Deep burnt caramel, roasted vanilla bean, and warm spiced clove.",
+      palate: "Plush dark molasses with nutmeg, cocoa, and charred barrel wood.",
+      finish: "Rich and comforting with lingering brown sugar and gentle oak.",
+    },
   },
   {
     id: "bacardi-ocho",
@@ -211,6 +246,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["cola", "ginger-ale", "soda", "neat"],
     garnishAffinities: ["lime", "orange", "lemon"],
     tastingNotes: ["Butterscotch", "Dried apricot", "Nutmeg"],
+    tastingStages: {
+      nose: "Golden toffee, dried apricot, and fragrant American oak vanilla.",
+      palate: "Smooth stewed stone fruit, roasted almond, and soft nutmeg spice.",
+      finish: "Clean, refined, and warm with gentle butterscotch and oak.",
+    },
   },
   {
     id: "diplomatico-exclusiva",
@@ -237,6 +277,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["neat", "water", "soda", "cola"],
     garnishAffinities: ["orange", "none", "lemon"],
     tastingNotes: ["Dark cocoa", "Orange peel", "Rich caramel"],
+    tastingStages: {
+      nose: "Candied orange peel, espresso crema, and rich dark toffee.",
+      palate: "Velvety cocoa ganache, maple caramel, and silky tropical fruit.",
+      finish: "Luxurious and long with sweet dark chocolate and warm spice.",
+    },
   },
   {
     id: "kraken-spiced",
@@ -263,6 +308,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["cola", "ginger-ale", "soda", "water"],
     garnishAffinities: ["lime", "lemon", "orange"],
     tastingNotes: ["Espresso", "Cinnamon", "Dark molasses"],
+    tastingStages: {
+      nose: "Bold roasted espresso, crushed clove, and thick black treacle.",
+      palate: "Syrupy molasses packed with cinnamon bark, ginger, and dark caramel.",
+      finish: "Punchy and warming with lingering spiced coffee and vanilla.",
+    },
   },
   {
     id: "bacardi-blanca",
@@ -289,6 +339,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "tonic", "cola", "ginger-ale"],
     garnishAffinities: ["lime", "mint", "lemon"],
     tastingNotes: ["Sweet cane", "Soft almond", "Crisp lime"],
+    tastingStages: {
+      nose: "Freshly pressed sugarcane, soft vanilla blossom, and bright lime zest.",
+      palate: "Light and clean with delicate sweet almond and subtle citrus.",
+      finish: "Crisp, dry, and refreshing with zero heavy residue.",
+    },
   },
   {
     id: "malibu-coconut",
@@ -315,6 +370,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "cola", "tonic", "ginger-ale"],
     garnishAffinities: ["lime", "mint", "lemon"],
     tastingNotes: ["Toasted coconut", "Vanilla cream", "Tropical sugar"],
+    tastingStages: {
+      nose: "Creamy toasted coconut, sweet vanilla frosting, and sunlit island fruit.",
+      palate: "Silky, lightly sweet coconut milk lifted by smooth cane spirit.",
+      finish: "Soft and breezy with gentle tropical cream lingering on the palate.",
+    },
   },
 
   // ── VODKA (5 iconic bottles in India) ────────────────────────
@@ -343,6 +403,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "tonic", "water", "neat"],
     garnishAffinities: ["lemon", "lime", "mint"],
     tastingNotes: ["Soft citrus", "White blossom", "Almond finish"],
+    tastingStages: {
+      nose: "Delicate white blossom, lemon verbena, and whisper-soft wheat.",
+      palate: "Plush and rounded with subtle sweet cream and clean citrus oil.",
+      finish: "Silky, poised, and crisp with a faint toasted almond fade.",
+    },
   },
   {
     id: "absolut",
@@ -369,6 +434,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "tonic", "ginger-ale", "cola"],
     garnishAffinities: ["lime", "lemon", "mint"],
     tastingNotes: ["Rich grain", "Dried fruit", "Crisp finish"],
+    tastingStages: {
+      nose: "Clean winter wheat, pale straw, and the lightest hint of dried pear.",
+      palate: "Full-bodied and neutral with subtle cereal sweetness and calm warmth.",
+      finish: "Crisp, straight, and briskly refreshing with clean mineral clarity.",
+    },
   },
   {
     id: "belvedere",
@@ -395,6 +465,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "tonic", "neat", "ginger-ale"],
     garnishAffinities: ["lemon", "lime", "orange"],
     tastingNotes: ["White pepper", "Velvet cream", "Toasted almond"],
+    tastingStages: {
+      nose: "Subtle rye bread crust, vanilla cream, and a faint spark of spice.",
+      palate: "Velvety, textured mouthfeel with crisp white pepper and soft almond.",
+      finish: "Long and dry with clean rye warmth and silky composure.",
+    },
   },
   {
     id: "ketel-one",
@@ -421,6 +496,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["tonic", "soda", "water", "ginger-ale"],
     garnishAffinities: ["lemon", "mint", "lime"],
     tastingNotes: ["Lemon peel", "Light honey", "Silky crispness"],
+    tastingStages: {
+      nose: "Fresh lemon peel, wildflower honey, and crisp copper-still airiness.",
+      palate: "Lively and silky with bright citrus zing and gentle grain sweetness.",
+      finish: "Crisp, tingling, and spotless with a clean citrus snap.",
+    },
   },
   {
     id: "ciroc",
@@ -447,6 +527,11 @@ export const BASE_BEVERAGES: BaseBeverage[] = [
     affinities: ["soda", "tonic", "ginger-ale", "water"],
     garnishAffinities: ["lime", "lemon", "mint"],
     tastingNotes: ["Green grape", "Fresh citrus", "Ultra-smooth"],
+    tastingStages: {
+      nose: "Crisp green grape skin, cool citrus blossom, and light orchard pear.",
+      palate: "Remarkably smooth and subtly fruity with delicate sweetness.",
+      finish: "Bright, clean, and effortless with a cooling crispness.",
+    },
   },
 ];
 

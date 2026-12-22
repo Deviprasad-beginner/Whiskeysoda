@@ -146,6 +146,7 @@ export function MixtureStage({
             fillLevel={mix.fillLevel}
             bubbleIntensity={mix.bubbleIntensity}
             withIce={mix.withIce}
+            iceStyle={mix.iceStyle}
             garnish={mix.garnish}
             pourColor={mix.mixer.isNeat ? mix.base.color : mix.mixer.color}
             pourTrigger={pourVersion}
