@@ -13,7 +13,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  BASE_BEVERAGES,
   GARNISH_OPTIONS,
   MIXER_OPTIONS,
   getBaseById,
@@ -21,7 +20,6 @@ import {
 } from "@/engine/catalog";
 import { computeMix } from "@/engine/mixingEngine";
 import type {
-  BeverageCategory,
   FeedbackTag,
   FlavorVector,
   MixingMode,
@@ -39,12 +37,6 @@ const MixtureStage = dynamic(
     ),
   }
 );
-
-const CATEGORIES: Array<{ id: BeverageCategory; label: string }> = [
-  { id: "whisky", label: "Whisky" },
-  { id: "rum", label: "Rum" },
-  { id: "vodka", label: "Vodka" },
-];
 
 const MODES: Array<{ id: MixingMode; label: string }> = [
   { id: "classic", label: "Traditional" },
@@ -106,7 +98,6 @@ export function MixtureExperience() {
     history,
     pourVersion,
     pourKind,
-    setBaseId,
     setMixerId,
     setGarnishId,
     setMode,
@@ -131,19 +122,6 @@ export function MixtureExperience() {
       }),
     [baseId, mixerId, garnishId, mode, withIce, profile, customMixerMl]
   );
-
-  const activeCategory: BeverageCategory = mix.base.category;
-
-  const visibleBases = useMemo(
-    () => BASE_BEVERAGES.filter((b) => b.category === activeCategory),
-    [activeCategory]
-  );
-
-  const handleCategoryClick = (cat: BeverageCategory) => {
-    if (cat === activeCategory) return;
-    const firstInCat = BASE_BEVERAGES.find((b) => b.category === cat);
-    if (firstInCat) setBaseId(firstInCat.id);
-  };
 
   const minSlider = mix.mixer.isNeat
     ? 0
@@ -250,18 +228,24 @@ export function MixtureExperience() {
         </div>
       </header>
 
-      {/* Split Studio — Fits in One Screen */}
-      <div className="grid min-h-[calc(100vh-3.5rem)] lg:grid-cols-[1.08fr_0.92fr]">
+      {/* Split Studio — Spacious Bar Stage + Minimalist Secondary Rail */}
+      <div className="grid min-h-[calc(100vh-3.5rem)] lg:grid-cols-[1.45fr_0.55fr]">
         {/* Left: Live 3D Glass Stage */}
         <section className="relative flex flex-col border-b border-white/[0.08] lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:border-r lg:border-b-0">
           <div className="pointer-events-none absolute top-5 right-6 left-6 z-10 flex items-start justify-between">
             <div>
-              <p className="font-mono text-[10px] tracking-[0.24em] text-[#d6b27e]/85 uppercase">
+              <p className="font-mono text-[10px] tracking-[0.24em] text-[#b8955a]/85 uppercase">
                 {mix.base.category} · {mix.base.abvLabel}
               </p>
-              <h1 className="mt-1 font-serif text-2xl font-normal text-[#f7f2ea] sm:text-3xl">
+              <h1 className="mt-1 font-serif text-2xl font-normal text-[#ebe2d3] sm:text-3xl">
                 {mix.base.name}
               </h1>
+              <Link
+                href="/menu"
+                className="pointer-events-auto mt-1.5 inline-block border-b border-white/20 pb-0.5 font-mono text-[10px] tracking-[0.18em] text-[#ebe2d3]/55 uppercase transition hover:border-[#b8955a] hover:text-[#b8955a]"
+              >
+                Change bottle →
+              </Link>
             </div>
             <button
               type="button"
@@ -344,61 +328,12 @@ export function MixtureExperience() {
             </div>
           </div>
 
-          {/* Category + Bottle Style */}
-          <div className="px-6 py-5 sm:px-9">
-            <div className="mb-3.5 flex items-center gap-6 border-b border-white/[0.06]">
-              {CATEGORIES.map((c) => {
-                const active = activeCategory === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => handleCategoryClick(c.id)}
-                    className={`cursor-pointer border-b pb-2.5 text-[11px] tracking-[0.2em] uppercase transition ${
-                      active
-                        ? "border-[#d6b27e] text-[#f7f2ea]"
-                        : "border-transparent text-[#f4eee4]/40 hover:text-[#f4eee4]/80"
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {visibleBases.map((b) => {
-                const active = b.id === baseId;
-                return (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => setBaseId(b.id)}
-                    className={`flex cursor-pointer items-center justify-between border px-3 py-2.5 text-left transition ${
-                      active
-                        ? "border-[#d6b27e]/80 bg-[#d6b27e]/[0.09] text-[#f7f2ea]"
-                        : "border-white/[0.08] text-[#f4eee4]/65 hover:border-white/25 hover:text-[#f7f2ea]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full border border-white/20"
-                        style={{ backgroundColor: b.color }}
-                      />
-                      <span className="truncate text-xs">{b.shortName}</span>
-                    </span>
-                    <span className="ml-1.5 font-mono text-[10px] text-[#f4eee4]/40">
-                      {b.abv}%
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* Mixer */}
-          <div className="px-6 py-5 sm:px-9">
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <div className="px-6 py-6 sm:px-8">
+            <p className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#ebe2d3]/40 uppercase">
+              Mixer
+            </p>
+            <div className="grid grid-cols-3 gap-2">
               {MIXER_OPTIONS.map((m) => {
                 const active = m.id === mixerId;
                 return (
@@ -408,8 +343,8 @@ export function MixtureExperience() {
                     onClick={() => setMixerId(m.id)}
                     className={`cursor-pointer border px-2.5 py-2.5 text-center text-xs transition ${
                       active
-                        ? "border-[#d6b27e]/80 bg-[#d6b27e]/[0.09] text-[#f7f2ea]"
-                        : "border-white/[0.08] text-[#f4eee4]/65 hover:border-white/25 hover:text-[#f7f2ea]"
+                        ? "border-[#b8955a]/80 bg-[#b8955a]/[0.1] text-[#ebe2d3]"
+                        : "border-white/[0.08] text-[#ebe2d3]/60 hover:border-white/25 hover:text-[#ebe2d3]"
                     }`}
                   >
                     {m.shortName}
@@ -420,7 +355,10 @@ export function MixtureExperience() {
           </div>
 
           {/* Ice + Garnish Chips */}
-          <div className="px-6 py-5 sm:px-9">
+          <div className="px-6 py-6 sm:px-8">
+            <p className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#ebe2d3]/40 uppercase">
+              Ice &amp; Accompaniments
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
