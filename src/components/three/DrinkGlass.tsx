@@ -163,8 +163,6 @@ export function DrinkGlass({
   const fillProgressRef = useRef(1); // 0 = empty glass, 1 = target fillLevel
   const foamLevelRef = useRef(0);
   const lastTriggerRef = useRef(pourTrigger);
-  const dropletsStateRef = useRef<DropletState[]>(makeInitialDroplets());
-  const spawnAccumRef = useRef(0);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const glassGeo = useMemo(() => createGlassGeometry(glassType), [glassType]);
@@ -259,25 +257,22 @@ export function DrinkGlass({
       rootRef.current.rotation.y += delta * 0.12;
     }
 
-    // Advance pour timeline: 2.2 -> 0
-    let tilt = 0;
-    let streamActive = 0;
+    // Smooth, unhurried liquid fill — no bouncy cartoon physics
+    let pourActive = 0;
     if (pourTimeRef.current > 0) {
       pourTimeRef.current = Math.max(0, pourTimeRef.current - delta);
       const elapsed = 2.2 - pourTimeRef.current; // 0 -> 2.2
-      // Smooth bottle tilt in (0..0.45s), hold (0.45..1.65s), tilt out (1.65..2.2s)
-      if (elapsed < 0.45) {
-        const u = elapsed / 0.45;
-        tilt = u * u * (3 - 2 * u);
-      } else if (elapsed < 1.65) {
-        tilt = 1;
+      if (elapsed < 0.35) {
+        const u = elapsed / 0.35;
+        pourActive = u * u * (3 - 2 * u);
+      } else if (elapsed < 1.55) {
+        pourActive = 1;
       } else {
-        const u = (2.2 - elapsed) / 0.55;
-        tilt = Math.max(0, u * u * (3 - 2 * u));
+        const u = (2.2 - elapsed) / 0.65;
+        pourActive = Math.max(0, u * u * (3 - 2 * u));
       }
-      // Stream forms only after bottle tilts past horizontal threshold
-      streamActive = Math.max(0, Math.min(1, (tilt - 0.58) / 0.42));
     }
+    const streamActive = pourActive;
 
     // Physically fill the glass from empty (0) to target fillLevel (1) while pouring
     if (streamActive > 0.08 && fillProgressRef.current < 1) {
@@ -312,121 +307,73 @@ export function DrinkGlass({
       baseGlowRef.current.color.copy(currentColorRef.current);
     }
 
-    // Tilting mini pour bottle animation
+    // Keep auxiliary mini pop-in bottle hidden for dignified, museum-grade restraint
     if (pourBottleRef.current) {
-      pourBottleRef.current.visible = pourTimeRef.current > 0.01;
-      pourBottleRef.current.position.set(
-        THREE.MathUtils.lerp(1.65, 1.02, tilt),
-        THREE.MathUtils.lerp(dims.rimY + 1.55, dims.rimY + 1.05, tilt),
-        0.04
-      );
-      pourBottleRef.current.rotation.z = THREE.MathUtils.lerp(0.18, 1.98, tilt);
+      pourBottleRef.current.visible = false;
     }
 
-    // Gravity-tapered pour stream with subtle flow shimmer
+    // Restrained, silky liquid stream during pour
     if (pourStreamRef.current) {
       pourStreamRef.current.visible = streamActive > 0.04;
-      const pulse = 1 + Math.sin(t * 28) * 0.09;
-      pourStreamRef.current.scale.set(streamActive * pulse, 1, streamActive * pulse);
+      const pulse = 1 + Math.sin(t * 10) * 0.035;
+      pourStreamRef.current.scale.set(streamActive * 0.72 * pulse, 1, streamActive * 0.72 * pulse);
       const mat = pourStreamRef.current.material as THREE.MeshPhysicalMaterial;
-      mat.opacity = Math.min(0.92, streamActive * 0.95);
+      mat.opacity = Math.min(0.76, streamActive * 0.78);
     }
 
-    // Sloshing surface meniscus highlight tracking live rising level
+    // Subtle, calm meniscus shimmer
     if (surfaceRef.current) {
       surfaceRef.current.visible = fp > 0.03;
-      const slosh = streamActive * 0.032 + Math.sin(t * 3.1) * 0.005;
       surfaceRef.current.position.y =
-        liveTopY + 0.014 + Math.sin(t * 9.5) * slosh * 0.35;
+        liveTopY + 0.014 + Math.sin(t * 1.8) * 0.003;
       surfaceRef.current.rotation.x =
-        -Math.PI / 2 + Math.sin(t * 6.2) * (0.014 + streamActive * 0.065);
+        -Math.PI / 2 + Math.sin(t * 2.1) * (0.008 + streamActive * 0.018);
       surfaceRef.current.rotation.z =
-        Math.cos(t * 5.4) * (0.014 + streamActive * 0.055);
+        Math.cos(t * 1.8) * (0.008 + streamActive * 0.016);
       const rScale = liveSurfaceRadius / Math.max(0.1, surfaceRadius);
       surfaceRef.current.scale.set(rScale, rScale, 1);
     }
 
-    // Expanding splash ripple ring tracking live rising level
+    // Soft expanding ripple ring on liquid surface
     if (rippleRef.current) {
-      if (streamActive > 0.1 && fp > 0.02) {
-        const phase = (t * 2.4) % 1;
+      if (streamActive > 0.12 && fp > 0.02) {
+        const phase = (t * 1.25) % 1;
         rippleRef.current.visible = true;
-        rippleRef.current.position.y = liveTopY + 0.024;
-        const s = 0.22 + phase * (liveSurfaceRadius * 1.95);
+        rippleRef.current.position.y = liveTopY + 0.022;
+        const s = 0.22 + phase * (liveSurfaceRadius * 1.7);
         rippleRef.current.scale.set(s, s, 1);
         const mat = rippleRef.current.material as THREE.MeshBasicMaterial;
-        mat.opacity = (1 - phase) * 0.72 * streamActive;
+        mat.opacity = (1 - phase) * 0.36 * streamActive;
       } else {
         rippleRef.current.visible = false;
       }
     }
 
-    // Carbonation foam collar tracking live rising level
-    if (streamActive > 0.25 && bubbleIntensity > 0.25 && fp > 0.08) {
-      foamLevelRef.current = Math.min(1, foamLevelRef.current + delta * 1.25 * bubbleIntensity);
+    // Very subtle fine-fizz sheen instead of heavy foam collar
+    if (streamActive > 0.25 && bubbleIntensity > 0.4 && fp > 0.08) {
+      foamLevelRef.current = Math.min(0.42, foamLevelRef.current + delta * 0.55 * bubbleIntensity);
     } else {
-      foamLevelRef.current = Math.max(0, foamLevelRef.current - delta * 0.28);
+      foamLevelRef.current = Math.max(0, foamLevelRef.current - delta * 0.22);
     }
     if (foamRef.current) {
-      foamRef.current.visible = foamLevelRef.current > 0.02 && fp > 0.06;
-      foamRef.current.position.y = liveTopY + 0.025;
-      foamRef.current.scale.set(1, 0.25 + foamLevelRef.current * 1.1, 1);
+      foamRef.current.visible = foamLevelRef.current > 0.03 && fp > 0.06;
+      foamRef.current.position.y = liveTopY + 0.02;
+      foamRef.current.scale.set(1, 0.18 + foamLevelRef.current * 0.45, 1);
       const mat = foamRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = foamLevelRef.current * 0.56;
+      mat.opacity = foamLevelRef.current * 0.38;
     }
 
-    // Splash crown droplets physics anchored to live rising surface
+    // Keep droplets suppressed for refined realism (no arcade splash fireworks)
     if (dropletsRef.current) {
-      const drops = dropletsStateRef.current;
-      if (streamActive > 0.3) {
-        spawnAccumRef.current += delta * 26;
-        while (spawnAccumRef.current >= 1) {
-          spawnAccumRef.current -= 1;
-          const slot = drops.find((d) => !d.active);
-          if (slot) {
-            const ang = Math.random() * Math.PI * 2;
-            const spd = 0.38 + Math.random() * 0.72;
-            slot.active = true;
-            slot.x = 0.02 + (Math.random() - 0.5) * 0.08;
-            slot.y = liveTopY + 0.04;
-            slot.z = (Math.random() - 0.5) * 0.08;
-            slot.vx = Math.cos(ang) * spd;
-            slot.vy = 0.95 + Math.random() * 1.1;
-            slot.vz = Math.sin(ang) * spd;
-            slot.life = 0.65 + Math.random() * 0.3;
-            slot.size = 0.018 + Math.random() * 0.018;
-          }
-        }
-      }
-
       for (let i = 0; i < DROPLET_COUNT; i++) {
-        const d = drops[i];
-        if (!d.active) {
-          dummy.scale.setScalar(0);
-          dummy.updateMatrix();
-          dropletsRef.current.setMatrixAt(i, dummy.matrix);
-          continue;
-        }
-        d.vy -= 4.8 * delta;
-        d.x += d.vx * delta;
-        d.y += d.vy * delta;
-        d.z += d.vz * delta;
-        d.life -= delta * 1.5;
-
-        if (d.life <= 0 || d.y < liveTopY - 0.04) {
-          d.active = false;
-          dummy.scale.setScalar(0);
-        } else {
-          dummy.position.set(d.x, d.y, d.z);
-          dummy.scale.setScalar(d.size * Math.min(1, d.life * 2));
-        }
+        dummy.scale.setScalar(0);
         dummy.updateMatrix();
         dropletsRef.current.setMatrixAt(i, dummy.matrix);
       }
       dropletsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Bobbing rounded clear ice cubes resting on base until liquid lifts them!
+    // Weighted, calm ice settling
     if (iceGroupRef.current && withIce) {
       iceGroupRef.current.children.forEach((child, idx) => {
         const cfg = iceLayout[idx];
@@ -435,23 +382,19 @@ export function DrinkGlass({
           dims.liquidBottomY + cfg.s * 0.44,
           liveTopY - cfg.depth
         );
-        const bounce = streamActive * Math.sin(t * 14 + idx * 2.4) * 0.032;
-        child.position.y =
-          targetY + Math.sin(t * 1.15 + idx * 2.1) * 0.012 + bounce;
-        child.rotation.x =
-          cfg.rot[0] + Math.sin(t * 0.75 + idx) * (0.03 + streamActive * 0.09);
-        child.rotation.z =
-          cfg.rot[2] + Math.cos(t * 0.65 + idx) * (0.03 + streamActive * 0.09);
+        child.position.y = targetY + Math.sin(t * 0.75 + idx * 2.1) * 0.006;
+        child.rotation.x = cfg.rot[0] + Math.sin(t * 0.5 + idx) * 0.015;
+        child.rotation.z = cfg.rot[2] + Math.cos(t * 0.45 + idx) * 0.015;
       });
     }
 
-    // Rising CO2 carbonation bubbles inside the LIVE rising liquid height
+    // Delicate, slow rising CO2 bubbles
     if (bubblesRef.current) {
       const effectiveFizz =
-        fp > 0.06 ? Math.min(1, bubbleIntensity + streamActive * 0.62) : 0;
+        fp > 0.06 ? Math.min(0.8, bubbleIntensity * 0.75 + streamActive * 0.25) : 0;
       const visibleCount =
         effectiveFizz > 0.05
-          ? Math.round(BUBBLE_COUNT * Math.min(1, 0.35 + effectiveFizz * 0.65))
+          ? Math.round(BUBBLE_COUNT * Math.min(0.75, 0.22 + effectiveFizz * 0.5))
           : 0;
       const travelHeight = Math.max(0.08, liveTopY - dims.liquidBottomY - 0.04);
 

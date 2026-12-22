@@ -47,17 +47,17 @@ const CATEGORIES: Array<{ id: BeverageCategory; label: string }> = [
 ];
 
 const MODES: Array<{ id: MixingMode; label: string }> = [
-  { id: "classic", label: "Classic" },
-  { id: "golden", label: "φ" },
-  { id: "personal", label: "Mine" },
+  { id: "classic", label: "Traditional" },
+  { id: "golden", label: "Measured" },
+  { id: "personal", label: "Personal" },
 ];
 
 const FEEDBACK_TAGS: Array<{ id: FeedbackTag; label: string }> = [
-  { id: "too_strong", label: "Too strong" },
-  { id: "just_right", label: "Perfect" },
-  { id: "too_sweet", label: "Too sweet" },
-  { id: "too_diluted", label: "Too light" },
-  { id: "too_flat", label: "More fizz" },
+  { id: "too_strong", label: "Lighter" },
+  { id: "just_right", label: "Well balanced" },
+  { id: "too_diluted", label: "Stronger" },
+  { id: "too_sweet", label: "Drier" },
+  { id: "too_flat", label: "Crisper" },
 ];
 
 const FLAVOR_AXES: Array<{ key: keyof FlavorVector; label: string }> = [
@@ -184,8 +184,8 @@ export function MixtureExperience() {
               Home
             </Link>
             <span className="h-3.5 w-px bg-white/15" />
-            <span className="text-[11px] font-medium tracking-[0.26em] text-[#f4eee4]/85 uppercase">
-              Mixture
+            <span className="text-[11px] font-medium tracking-[0.26em] text-[#ebe2d3]/85 uppercase">
+              Tasting Room
             </span>
           </div>
           <Link
@@ -235,17 +235,17 @@ export function MixtureExperience() {
             className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] tracking-[0.2em] text-[#f4eee4]/60 uppercase transition hover:text-[#d6b27e]"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            Details
+            Notes
           </button>
           <button
             type="button"
             onClick={() =>
               setDrawerTab((prev) => (prev === "log" ? null : "log"))
             }
-            className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] tracking-[0.2em] text-[#f4eee4]/60 uppercase transition hover:text-[#d6b27e]"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] tracking-[0.2em] text-[#ebe2d3]/60 uppercase transition hover:text-[#b8955a]"
           >
             <Clock className="h-3.5 w-3.5" />
-            Log ({history.length})
+            Journal ({history.length})
           </button>
         </div>
       </header>
@@ -282,11 +282,10 @@ export function MixtureExperience() {
           </div>
 
           {/* Quiet single-line readout under the glass */}
-          <div className="flex items-center justify-between border-t border-white/[0.08] bg-[#0a0908] px-6 py-3 font-mono text-[11px] text-[#f4eee4]/55">
+          <div className="flex items-center justify-between border-t border-white/[0.08] bg-[#0b0907] px-6 py-3 font-mono text-[11px] text-[#ebe2d3]/55">
             <span>{mix.ratioLabel}</span>
-            <span>{mix.totalMl} ml total</span>
-            <span className="text-[#d6b27e]">{mix.finalAbv}% in glass</span>
-            <span>{mix.compatibilityScore}% match</span>
+            <span>{mix.totalMl} ml served</span>
+            <span className="text-[#b8955a]">{mix.finalAbv}% ABV in glass</span>
           </div>
         </section>
 

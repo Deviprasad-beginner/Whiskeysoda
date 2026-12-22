@@ -120,16 +120,16 @@ export function MenuExperience() {
             Home
           </Link>
           <span className="h-3.5 w-px bg-white/15" />
-          <span className="text-[11px] font-medium tracking-[0.26em] text-[#f4eee4]/90 uppercase">
-            Bar Menu
+          <span className="text-[11px] font-medium tracking-[0.26em] text-[#ebe2d3]/90 uppercase">
+            The Cellar
           </span>
         </div>
 
         <Link
           href="/mixture"
-          className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.2em] text-[#d6b27e] uppercase transition hover:text-[#f7f2ea]"
+          className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.2em] text-[#b8955a] uppercase transition hover:text-[#ebe2d3]"
         >
-          Mixture
+          Tasting Room
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </header>
@@ -140,11 +140,11 @@ export function MenuExperience() {
           {/* Top Shelf Filter Overlay */}
           <div className="pointer-events-none absolute top-5 right-6 left-6 z-20 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-mono text-[10px] tracking-[0.24em] text-[#d6b27e]/90 uppercase">
-                Pick a bottle off the shelf
+              <p className="font-mono text-[10px] tracking-[0.24em] text-[#b8955a]/90 uppercase">
+                Select a bottle from the cellar
               </p>
-              <h1 className="mt-1 font-serif text-2xl font-normal text-[#f7f2ea] sm:text-3xl">
-                The 3D Bar
+              <h1 className="mt-1 font-serif text-2xl font-normal text-[#ebe2d3] sm:text-3xl">
+                Private Reserve Shelf
               </h1>
             </div>
 
@@ -288,7 +288,7 @@ export function MenuExperience() {
               onClick={handleOpenInMixture}
               className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 border border-[#d6b27e]/65 bg-[#d6b27e]/10 py-3 text-[11px] font-medium tracking-[0.22em] text-[#f7f2ea] uppercase transition hover:bg-[#d6b27e] hover:text-[#0a0908]"
             >
-              Load in Mixture
+              Prepare in Tasting Room
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
