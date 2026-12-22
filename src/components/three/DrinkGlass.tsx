@@ -140,6 +140,7 @@ export function DrinkGlass({
   grounded = false,
 }: DrinkGlassProps) {
   const rootRef = useRef<THREE.Group>(null);
+  const liquidGroupRef = useRef<THREE.Group>(null);
   const liquidMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const surfaceRef = useRef<THREE.Mesh>(null);
   const foamRef = useRef<THREE.Mesh>(null);
@@ -154,6 +155,7 @@ export function DrinkGlass({
   const currentColorRef = useRef(new THREE.Color(liquidColor));
   const targetColorRef = useRef(new THREE.Color(liquidColor));
   const pourTimeRef = useRef(0); // counts down from 2.2s -> 0
+  const fillProgressRef = useRef(1); // 0 = empty glass, 1 = target fillLevel
   const foamLevelRef = useRef(0);
   const lastTriggerRef = useRef(pourTrigger);
   const dropletsStateRef = useRef<DropletState[]>(makeInitialDroplets());
@@ -197,6 +199,9 @@ export function DrinkGlass({
     if (pourTrigger !== lastTriggerRef.current) {
       lastTriggerRef.current = pourTrigger;
       pourTimeRef.current = 2.2;
+      // Reset glass to empty so the liquid visibly rises from the base as it pours!
+      fillProgressRef.current = 0;
+      foamLevelRef.current = 0;
     }
   }, [pourTrigger]);
 
@@ -264,6 +269,29 @@ export function DrinkGlass({
       streamActive = Math.max(0, Math.min(1, (tilt - 0.58) / 0.42));
     }
 
+    // Physically fill the glass from empty (0) to target fillLevel (1) while pouring
+    if (streamActive > 0.08 && fillProgressRef.current < 1) {
+      fillProgressRef.current = Math.min(1, fillProgressRef.current + delta * 0.92);
+    } else if (pourTimeRef.current <= 0 && fillProgressRef.current < 1) {
+      fillProgressRef.current = Math.min(1, fillProgressRef.current + delta * 1.4);
+    }
+
+    const fp = fillProgressRef.current;
+    const liveTopY =
+      dims.liquidBottomY + (liquidTopY - dims.liquidBottomY) * fp;
+    const liveSurfaceRadius = Math.max(
+      0.1,
+      getInnerRadiusAt(glassType, fillLevel * fp) - 0.032
+    );
+
+    if (liquidGroupRef.current) {
+      liquidGroupRef.current.visible = fp > 0.015;
+      const sy = Math.max(0.001, fp);
+      liquidGroupRef.current.scale.set(1, sy, 1);
+      // Anchor scaling at the inner glass floor (dims.liquidBottomY)
+      liquidGroupRef.current.position.y = dims.liquidBottomY * (1 - sy);
+    }
+
     // Smoothly blend glowing liquid color
     currentColorRef.current.lerp(targetColorRef.current, Math.min(1, delta * 4.8));
     if (liquidMatRef.current) {
@@ -294,23 +322,27 @@ export function DrinkGlass({
       mat.opacity = Math.min(0.92, streamActive * 0.95);
     }
 
-    // Sloshing surface meniscus highlight
+    // Sloshing surface meniscus highlight tracking live rising level
     if (surfaceRef.current) {
+      surfaceRef.current.visible = fp > 0.03;
       const slosh = streamActive * 0.032 + Math.sin(t * 3.1) * 0.005;
       surfaceRef.current.position.y =
-        liquidTopY + 0.014 + Math.sin(t * 9.5) * slosh * 0.35;
+        liveTopY + 0.014 + Math.sin(t * 9.5) * slosh * 0.35;
       surfaceRef.current.rotation.x =
         -Math.PI / 2 + Math.sin(t * 6.2) * (0.014 + streamActive * 0.065);
       surfaceRef.current.rotation.z =
         Math.cos(t * 5.4) * (0.014 + streamActive * 0.055);
+      const rScale = liveSurfaceRadius / Math.max(0.1, surfaceRadius);
+      surfaceRef.current.scale.set(rScale, rScale, 1);
     }
 
-    // Expanding splash ripple ring
+    // Expanding splash ripple ring tracking live rising level
     if (rippleRef.current) {
-      if (streamActive > 0.1) {
+      if (streamActive > 0.1 && fp > 0.02) {
         const phase = (t * 2.4) % 1;
         rippleRef.current.visible = true;
-        const s = 0.22 + phase * (surfaceRadius * 1.95);
+        rippleRef.current.position.y = liveTopY + 0.024;
+        const s = 0.22 + phase * (liveSurfaceRadius * 1.95);
         rippleRef.current.scale.set(s, s, 1);
         const mat = rippleRef.current.material as THREE.MeshBasicMaterial;
         mat.opacity = (1 - phase) * 0.72 * streamActive;
@@ -319,20 +351,21 @@ export function DrinkGlass({
       }
     }
 
-    // Carbonation foam collar builds while pouring fizzy drinks, settles afterward
-    if (streamActive > 0.25 && bubbleIntensity > 0.25) {
+    // Carbonation foam collar tracking live rising level
+    if (streamActive > 0.25 && bubbleIntensity > 0.25 && fp > 0.08) {
       foamLevelRef.current = Math.min(1, foamLevelRef.current + delta * 1.25 * bubbleIntensity);
     } else {
       foamLevelRef.current = Math.max(0, foamLevelRef.current - delta * 0.28);
     }
     if (foamRef.current) {
-      foamRef.current.visible = foamLevelRef.current > 0.02;
+      foamRef.current.visible = foamLevelRef.current > 0.02 && fp > 0.06;
+      foamRef.current.position.y = liveTopY + 0.025;
       foamRef.current.scale.set(1, 0.25 + foamLevelRef.current * 1.1, 1);
       const mat = foamRef.current.material as THREE.MeshBasicMaterial;
       mat.opacity = foamLevelRef.current * 0.56;
     }
 
-    // Splash crown droplets physics
+    // Splash crown droplets physics anchored to live rising surface
     if (dropletsRef.current) {
       const drops = dropletsStateRef.current;
       if (streamActive > 0.3) {
@@ -345,7 +378,7 @@ export function DrinkGlass({
             const spd = 0.38 + Math.random() * 0.72;
             slot.active = true;
             slot.x = 0.02 + (Math.random() - 0.5) * 0.08;
-            slot.y = liquidTopY + 0.04;
+            slot.y = liveTopY + 0.04;
             slot.z = (Math.random() - 0.5) * 0.08;
             slot.vx = Math.cos(ang) * spd;
             slot.vy = 0.95 + Math.random() * 1.1;
@@ -370,7 +403,7 @@ export function DrinkGlass({
         d.z += d.vz * delta;
         d.life -= delta * 1.5;
 
-        if (d.life <= 0 || d.y < liquidTopY - 0.04) {
+        if (d.life <= 0 || d.y < liveTopY - 0.04) {
           d.active = false;
           dummy.scale.setScalar(0);
         } else {
@@ -383,16 +416,16 @@ export function DrinkGlass({
       dropletsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Bobbing rounded clear ice cubes with pour impact jostle
+    // Bobbing rounded clear ice cubes resting on base until liquid lifts them!
     if (iceGroupRef.current && withIce) {
       iceGroupRef.current.children.forEach((child, idx) => {
         const cfg = iceLayout[idx];
         if (!cfg) return;
         const targetY = Math.max(
           dims.liquidBottomY + cfg.s * 0.44,
-          liquidTopY - cfg.depth
+          liveTopY - cfg.depth
         );
-        const bounce = streamActive * Math.sin(t * 14 + idx * 2.4) * 0.038;
+        const bounce = streamActive * Math.sin(t * 14 + idx * 2.4) * 0.032;
         child.position.y =
           targetY + Math.sin(t * 1.15 + idx * 2.1) * 0.012 + bounce;
         child.rotation.x =
@@ -402,14 +435,15 @@ export function DrinkGlass({
       });
     }
 
-    // Rising CO2 carbonation bubbles (boosted during pour!)
+    // Rising CO2 carbonation bubbles inside the LIVE rising liquid height
     if (bubblesRef.current) {
-      const effectiveFizz = Math.min(1, bubbleIntensity + streamActive * 0.62);
+      const effectiveFizz =
+        fp > 0.06 ? Math.min(1, bubbleIntensity + streamActive * 0.62) : 0;
       const visibleCount =
         effectiveFizz > 0.05
           ? Math.round(BUBBLE_COUNT * Math.min(1, 0.35 + effectiveFizz * 0.65))
           : 0;
-      const travelHeight = Math.max(0.18, liquidTopY - dims.liquidBottomY - 0.06);
+      const travelHeight = Math.max(0.08, liveTopY - dims.liquidBottomY - 0.04);
 
       for (let i = 0; i < BUBBLE_COUNT; i++) {
         if (i >= visibleCount) {
@@ -468,22 +502,24 @@ export function DrinkGlass({
           />
         </mesh>
 
-        {/* Rich luminous liquid volume */}
-        <mesh geometry={liquidGeo} renderOrder={1}>
-          <meshPhysicalMaterial
-            ref={liquidMatRef}
-            color={liquidColor}
-            emissive={liquidColor}
-            emissiveIntensity={0.28}
-            roughness={0.07}
-            metalness={0.08}
-            clearcoat={1}
-            clearcoatRoughness={0.05}
-            transparent
-            opacity={0.86}
-            envMapIntensity={1.6}
-          />
-        </mesh>
+        {/* Rich luminous liquid volume — scales upward from base while pouring */}
+        <group ref={liquidGroupRef}>
+          <mesh geometry={liquidGeo} renderOrder={1}>
+            <meshPhysicalMaterial
+              ref={liquidMatRef}
+              color={liquidColor}
+              emissive={liquidColor}
+              emissiveIntensity={0.28}
+              roughness={0.07}
+              metalness={0.08}
+              clearcoat={1}
+              clearcoatRoughness={0.05}
+              transparent
+              opacity={0.86}
+              envMapIntensity={1.6}
+            />
+          </mesh>
+        </group>
 
         {/* Carbonation foam collar */}
         <mesh
