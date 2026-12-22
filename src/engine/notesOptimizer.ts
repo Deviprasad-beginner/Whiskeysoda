@@ -308,12 +308,13 @@ function buildRationale(
       ? ""
       : ` and ${mix.garnish.name.toLowerCase()}`;
   const noteLead = base.tastingNotes[0]?.toLowerCase() ?? "core notes";
+  const mixerLead = mix.mixer.isNeat ? "A neat pour" : mix.mixer.name;
 
   switch (goalId) {
     case "lift-smoke":
       if (base.flavor.smokiness <= 1) {
         return mix.mixer.isNeat
-          ? `Served neat ${iceText}${garnishPhrase} to keep ${base.shortName} transparent and true to its unpeated profile.`
+          ? `Served neat ${iceText}${garnishPhrase} to keep ${base.shortName} transparent and true to its clean, unsmoked profile.`
           : `${mix.mixer.name} ${iceText}${garnishPhrase} keeps the palate uncluttered and faithful to the bottle’s real notes.`;
       }
       if (mix.mixer.id === "water") {
@@ -322,20 +323,20 @@ function buildRationale(
       if (mix.mixer.isNeat) {
         return `Pouring neat ${iceText}${garnishPhrase} preserves every layer of smoke and ${noteLead} with zero sweet interference.`;
       }
-      return `Dry ${mix.mixer.shortName.toLowerCase()} ${iceText}${garnishPhrase} lifts aromatics lightly while keeping smoke intact.`;
+      return `${mix.mixer.sweetness <= 4 ? `Dry ${mix.mixer.shortName.toLowerCase()}` : mix.mixer.name} ${iceText}${garnishPhrase} lifts aromatics lightly while keeping smoke intact.`;
 
     case "bring-fruit":
       if (base.flavor.fruitiness <= 2) {
-        return `${mix.mixer.name} ${iceText}${garnishPhrase} adds clean citrus brightness alongside ${base.shortName}’s subtle ${noteLead}.`;
+        return `${mixerLead} ${iceText}${garnishPhrase} adds clean citrus brightness alongside ${base.shortName}’s subtle ${noteLead}.`;
       }
       if (mix.garnish.kind === "orange" || mix.garnish.kind === "lemon" || mix.garnish.kind === "lime") {
-        return `${mix.mixer.name} with ${mix.garnish.name.toLowerCase()} ${iceText} draws out existing fruit and keeps the finish bright.`;
+        return `${mixerLead} with ${mix.garnish.name.toLowerCase()} ${iceText} draws out existing fruit and keeps the finish bright.`;
       }
-      return `${mix.mixer.name} ${iceText} lengthens ${base.shortName}’s natural fruit without weighing down the nose.`;
+      return `${mixerLead} ${iceText}${garnishPhrase} lengthens ${base.shortName}’s natural fruit without weighing down the nose.`;
 
     case "soften-sweetness":
       if (base.flavor.sweetness <= 3) {
-        return `${mix.mixer.name} ${iceText}${garnishPhrase} keeps an already dry bottle crisp and refreshing from start to close.`;
+        return `${mixerLead} ${iceText}${garnishPhrase} keeps an already dry bottle crisp and refreshing from start to close.`;
       }
       if (mix.mixer.isNeat) {
         return `Serving neat ${iceText}${garnishPhrase} avoids added sugar while keeping ${noteLead} poised and clean.`;
@@ -343,11 +344,11 @@ function buildRationale(
       if (mix.mixer.sweetness === 0) {
         return `Unsweetened ${mix.mixer.shortName.toLowerCase()} ${iceText}${garnishPhrase} eases richness while letting ${noteLead} stay clear.`;
       }
-      return `Dry ${mix.mixer.shortName.toLowerCase()} ${iceText}${garnishPhrase} reins in sweetness with crisp balance while preserving ${noteLead}.`;
+      return `${mix.mixer.sweetness <= 4 ? `Dry ${mix.mixer.shortName.toLowerCase()}` : mix.mixer.name} ${iceText}${garnishPhrase} reins in sweetness with crisp balance while preserving ${noteLead}.`;
 
     case "amplify-spice":
       if (base.flavor.spice <= 2) {
-        return `${mix.mixer.isNeat ? "A neat pour" : mix.mixer.name} ${iceText}${garnishPhrase} keeps ${base.shortName}’s gentle warmth intact without burying it.`;
+        return `${mixerLead} ${iceText}${garnishPhrase} keeps ${base.shortName}’s gentle warmth intact without burying it.`;
       }
       if (mix.mixer.id === "ginger-ale") {
         return `Dry ginger ale ${iceText}${garnishPhrase} echoes the bottle’s existing warmth while keeping the drink brisk.`;
@@ -361,7 +362,7 @@ function buildRationale(
       if (mix.mixer.id === "water") {
         return `Spring water ${iceText}${garnishPhrase} gently softens alcohol warmth (${mix.finalAbv}% in glass) for an unhurried, rounded sip.`;
       }
-      return `${mix.mixer.name} ${iceText}${garnishPhrase} balances strength at ${mix.finalAbv}% ABV with a calm, polished finish.`;
+      return `${mixerLead} ${iceText}${garnishPhrase} balances strength at ${mix.finalAbv}% ABV with a calm, polished finish.`;
   }
 }
 

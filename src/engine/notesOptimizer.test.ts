@@ -287,4 +287,44 @@ describe("notesOptimizer", () => {
     );
     expect(firstSixMixers.size).toBe(MIXER_OPTIONS.length);
   });
+
+  it("produces clean, honest rationales without raw catalog labels or dropped garnishes", () => {
+    for (const pegMl of [30, 45, 60]) {
+      for (const base of BASE_BEVERAGES) {
+        for (const goal of PALATE_GOALS) {
+          const result = optimizeForGoal({
+            baseId: base.id,
+            goalId: goal.id,
+            pegMl,
+            profile: INITIAL_TASTE_PROFILE,
+          });
+          for (const s of result.suggestions) {
+            expect(s.rationale).not.toContain("Neat (No Mixer)");
+            expect(s.rationale.toLowerCase()).not.toContain("dry cola");
+            if (base.category !== "whisky") {
+              expect(s.rationale.toLowerCase()).not.toContain("unpeated");
+            }
+            if (s.garnishId !== "none") {
+              expect(s.rationale.toLowerCase()).toContain(
+                s.mix.garnish.name.toLowerCase()
+              );
+            }
+          }
+        }
+      }
+    }
+
+    // Also ensure limit > mixer count never emits "Dry cola" or raw neat names
+    const expanded = optimizeForGoal({
+      baseId: "jw-black",
+      goalId: "soften-sweetness",
+      pegMl: 45,
+      profile: INITIAL_TASTE_PROFILE,
+      limit: 12,
+    });
+    for (const s of expanded.suggestions) {
+      expect(s.rationale).not.toContain("Neat (No Mixer)");
+      expect(s.rationale.toLowerCase()).not.toContain("dry cola");
+    }
+  });
 });

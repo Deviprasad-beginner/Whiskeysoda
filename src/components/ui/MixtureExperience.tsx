@@ -209,14 +209,16 @@ export function MixtureExperience() {
 
   const optimization = useMemo(
     () =>
-      optimizeForGoal({
-        baseId,
-        goalId: selectedGoalId,
-        pegMl,
-        profile,
-        limit: 3,
-      }),
-    [baseId, selectedGoalId, pegMl, profile]
+      drawerTab === "details"
+        ? optimizeForGoal({
+            baseId,
+            goalId: selectedGoalId,
+            pegMl,
+            profile,
+            limit: 3,
+          })
+        : null,
+    [drawerTab, baseId, selectedGoalId, pegMl, profile]
   );
 
   const handleApplySuggestion = (suggestion: OptimizedSuggestion) => {
@@ -998,7 +1000,7 @@ export function MixtureExperience() {
                         })}
                       </div>
 
-                      {optimization.noteNotice && (
+                      {optimization?.noteNotice && (
                         <p className="mt-3 text-[11px] leading-relaxed text-[#c9a66b]/85 italic">
                           {optimization.noteNotice}
                         </p>
@@ -1006,7 +1008,7 @@ export function MixtureExperience() {
 
                       {/* Ranked suggestions */}
                       <div className="mt-4 space-y-3">
-                        {optimization.suggestions.map((suggestion) => {
+                        {(optimization?.suggestions ?? []).map((suggestion) => {
                           const sMix = suggestion.mix;
                           const iceText =
                             suggestion.iceStyle === "none"
