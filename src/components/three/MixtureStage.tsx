@@ -9,6 +9,7 @@ import {
   OrbitControls,
 } from "@react-three/drei";
 import type { ComputedMix } from "@/engine/types";
+import { BarBottle } from "./BarBottle";
 import { DrinkGlass } from "./DrinkGlass";
 
 interface MixtureStageProps {
@@ -44,7 +45,7 @@ export function MixtureStage({
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [0.24, 0.76, 6.75], fov: 33 }}
+        camera={{ position: [-0.15, 0.68, 6.85], fov: 33 }}
         gl={{
           antialias: true,
           alpha: true,
@@ -117,6 +118,16 @@ export function MixtureStage({
             />
           </Environment>
 
+          {/* Selected bottle standing quietly beside the glass on the bar */}
+          <group position={[-1.12, glassY, -0.52]} rotation={[0, 0.36, 0]} scale={1.18}>
+            <BarBottle
+              base={mix.base}
+              position={[0, 0, 0]}
+              selected={false}
+              onSelect={() => {}}
+            />
+          </group>
+
           {/* Grounded live interactive drink glass */}
           <DrinkGlass
             glassType={mix.glassType}
@@ -130,17 +141,17 @@ export function MixtureStage({
             pourKind={pourKind}
             baseFillFraction={baseFillFraction}
             scale={glassScale}
-            position={[0, glassY, 0]}
+            position={[0.38, glassY, 0.16]}
             grounded
           />
 
           {/* Subtle dark walnut bar coaster plane under the glass */}
           <mesh
-            position={[0, glassY - 0.008, 0]}
+            position={[0.38, glassY - 0.008, 0.16]}
             rotation={[-Math.PI / 2, 0, 0]}
             receiveShadow
           >
-            <circleGeometry args={[1.45, 56]} />
+            <circleGeometry args={[1.38, 56]} />
             <meshPhysicalMaterial
               color="#22150c"
               roughness={0.34}
@@ -153,9 +164,9 @@ export function MixtureStage({
           </mesh>
 
           <ContactShadows
-            position={[0, glassY + 0.002, 0]}
+            position={[-0.25, glassY + 0.002, -0.1]}
             opacity={0.68}
-            scale={5.5}
+            scale={6.5}
             blur={2.1}
             far={3.5}
             color="#000000"
