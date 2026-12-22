@@ -24,6 +24,7 @@ import { computeMix } from "@/engine/mixingEngine";
 import {
   PALATE_GOALS,
   optimizeForGoal,
+  optimizeForTargetVector,
   type OptimizedSuggestion,
   type PalateGoalId,
 } from "@/engine/notesOptimizer";
@@ -121,6 +122,7 @@ export function MixtureExperience() {
   const [inspectTarget, setInspectTarget] = useState<"bottle" | "glass" | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [selectedGoalId, setSelectedGoalId] = useState<PalateGoalId>("smooth-mellow");
+  const [targetNotes, setTargetNotes] = useState<Partial<FlavorVector>>({});
   // Staged "order slip" ticks before preparing the drink
   const [draftMixerId, setDraftMixerId] = useState<string | null>(null);
   const [draftIceStyle, setDraftIceStyle] = useState<IceStyle | null>(null);
@@ -207,9 +209,11 @@ export function MixtureExperience() {
     [baseId, tickedMixerId, tickedGarnishId, tickedMode, tickedIceStyle, profile, pegMl]
   );
 
+  const hasDraggedNotes = Object.keys(targetNotes).length > 0;
+
   const optimization = useMemo(
     () =>
-      drawerTab === "details"
+      drawerTab === "details" && !hasDraggedNotes
         ? optimizeForGoal({
             baseId,
             goalId: selectedGoalId,
@@ -218,8 +222,27 @@ export function MixtureExperience() {
             limit: 3,
           })
         : null,
-    [drawerTab, baseId, selectedGoalId, pegMl, profile]
+    [drawerTab, hasDraggedNotes, baseId, selectedGoalId, pegMl, profile]
   );
+
+  const draggedSuggestions = useMemo(
+    () =>
+      drawerTab === "details" && hasDraggedNotes
+        ? optimizeForTargetVector({
+            baseId,
+            target: targetNotes,
+            baseline: mix.resultingFlavor,
+            pegMl,
+            profile,
+            limit: 3,
+          })
+        : [],
+    [drawerTab, hasDraggedNotes, baseId, targetNotes, mix.resultingFlavor, pegMl, profile]
+  );
+
+  const activeSuggestions = hasDraggedNotes
+    ? draggedSuggestions
+    : (optimization?.suggestions ?? []);
 
   const handleApplySuggestion = (suggestion: OptimizedSuggestion) => {
     setDraftMixerId(suggestion.mixerId);
@@ -930,68 +953,102 @@ export function MixtureExperience() {
                       </div>
                     )}
 
-                    {/* Flavor Profile */}
+                    {/* Unified Interactive Flavor Profile & Note Optimizer */}
                     <div>
-                      <p className="mb-3 text-[10px] tracking-[0.22em] text-[#d6b27e] uppercase">
-                        Flavor Profile
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] tracking-[0.22em] text-[#b8955a] uppercase">
+                          Sculpt the Notes
+                        </p>
+                        {hasDraggedNotes && (
+                          <button
+                            type="button"
+                            onClick={() => setTargetNotes({})}
+                            className="cursor-pointer text-[10px] tracking-[0.16em] text-[#ebe2d3]/45 uppercase transition hover:text-[#b8955a]"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#ebe2d3]/55">
+                        Drag any note right to bring it forward or left to soften it.
                       </p>
-                      <div className="space-y-2.5">
+
+                      <div className="mt-4 space-y-3.5">
                         {FLAVOR_AXES.map((axis) => {
-                          const value = mix.resultingFlavor[axis.key];
+                          const currentVal = mix.resultingFlavor[axis.key];
+                          const desiredVal = targetNotes[axis.key] ?? currentVal;
+                          const isAdjusted = targetNotes[axis.key] !== undefined;
                           return (
                             <div
                               key={axis.key}
-                              className="grid grid-cols-[76px_1fr_28px] items-center gap-3 text-xs"
+                              className="grid grid-cols-[76px_1fr_32px] items-center gap-3 text-xs"
                             >
-                              <span className="text-[#f4eee4]/65">
+                              <span
+                                className={
+                                  isAdjusted
+                                    ? "text-[#ebe2d3]"
+                                    : "text-[#ebe2d3]/60"
+                                }
+                              >
                                 {axis.label}
                               </span>
-                              <div className="h-px bg-white/15">
-                                <motion.div
-                                  className="h-[2px] -translate-y-[0.5px] bg-[#d6b27e]"
-                                  initial={false}
-                                  animate={{
-                                    width: `${Math.max(4, (value / 10) * 100)}%`,
-                                  }}
-                                  transition={{
-                                    type: "spring",
-                                    stiffness: 180,
-                                    damping: 26,
+                              <div className="relative flex items-center">
+                                {/* Ghost marker showing where the current pour sits */}
+                                <span
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute top-1/2 z-0 h-2.5 w-px -translate-y-1/2 bg-white/35"
+                                  style={{
+                                    left: `${Math.max(2, Math.min(98, (currentVal / 10) * 100))}%`,
                                   }}
                                 />
+                                <input
+                                  type="range"
+                                  min={0}
+                                  max={10}
+                                  step={0.5}
+                                  value={Number(desiredVal.toFixed(1))}
+                                  onChange={(e) => {
+                                    const val = Number(e.target.value);
+                                    setTargetNotes((prev) => ({
+                                      ...prev,
+                                      [axis.key]: val,
+                                    }));
+                                  }}
+                                  aria-label={`Target ${axis.label.toLowerCase()} note`}
+                                  className="amber-slider relative z-10 w-full"
+                                />
                               </div>
-                              <span className="text-right font-serif text-[12px] text-[#f4eee4]/55 tabular-nums">
-                                {value.toFixed(1)}
+                              <span
+                                className={`text-right font-serif text-[12px] tabular-nums ${
+                                  isAdjusted
+                                    ? "text-[#c9a66b]"
+                                    : "text-[#ebe2d3]/50"
+                                }`}
+                              >
+                                {desiredVal.toFixed(1)}
                               </span>
                             </div>
                           );
                         })}
                       </div>
-                    </div>
 
-                    {/* Notes Optimizer */}
-                    <div className="border-t border-white/[0.08] pt-6">
-                      <p className="text-[10px] tracking-[0.22em] text-[#b8955a] uppercase">
-                        Notes Optimizer
-                      </p>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#ebe2d3]/58">
-                        Choose a palate goal to highlight or soften notes already in{" "}
-                        {mix.base.shortName} ({pegMl} ml pour).
-                      </p>
-
-                      {/* Palate goal selector */}
-                      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2.5 border-b border-white/[0.08] pb-3.5">
+                      {/* Quick palate preset links */}
+                      <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-b border-white/[0.08] py-3">
                         {PALATE_GOALS.map((goal) => {
-                          const active = goal.id === selectedGoalId;
+                          const active =
+                            !hasDraggedNotes && goal.id === selectedGoalId;
                           return (
                             <button
                               key={goal.id}
                               type="button"
-                              onClick={() => setSelectedGoalId(goal.id)}
-                              className={`cursor-pointer border-b pb-0.5 font-serif text-[13px] transition ${
+                              onClick={() => {
+                                setTargetNotes({});
+                                setSelectedGoalId(goal.id);
+                              }}
+                              className={`cursor-pointer border-b pb-0.5 font-serif text-[12.5px] transition ${
                                 active
                                   ? "border-[#b8955a] text-[#ebe2d3]"
-                                  : "border-transparent text-[#ebe2d3]/45 hover:text-[#ebe2d3]/85"
+                                  : "border-transparent text-[#ebe2d3]/42 hover:text-[#ebe2d3]/85"
                               }`}
                             >
                               {goal.label}
@@ -1000,15 +1057,21 @@ export function MixtureExperience() {
                         })}
                       </div>
 
-                      {optimization?.noteNotice && (
+                      {!hasDraggedNotes && optimization?.noteNotice && (
                         <p className="mt-3 text-[11px] leading-relaxed text-[#c9a66b]/85 italic">
                           {optimization.noteNotice}
                         </p>
                       )}
 
+                      {hasDraggedNotes && (
+                        <p className="mt-3 text-[11px] text-[#c9a66b]/85 italic">
+                          Closest pours for your dragged profile ({pegMl} ml).
+                        </p>
+                      )}
+
                       {/* Ranked suggestions */}
                       <div className="mt-4 space-y-3">
-                        {(optimization?.suggestions ?? []).map((suggestion) => {
+                        {activeSuggestions.map((suggestion) => {
                           const sMix = suggestion.mix;
                           const iceText =
                             suggestion.iceStyle === "none"

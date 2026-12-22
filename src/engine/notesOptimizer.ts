@@ -3,6 +3,7 @@ import { computeMix } from "./mixingEngine";
 import type {
   BaseBeverage,
   ComputedMix,
+  FlavorVector,
   IceStyle,
   MixingMode,
   PersonalTasteProfile,
@@ -364,6 +365,129 @@ function buildRationale(
       }
       return `${mixerLead} ${iceText}${garnishPhrase} balances strength at ${mix.finalAbv}% ABV with a calm, polished finish.`;
   }
+}
+
+export function optimizeForTargetVector(params: {
+  baseId: string;
+  target: Partial<FlavorVector>;
+  baseline: FlavorVector;
+  pegMl: number;
+  profile: PersonalTasteProfile;
+  limit?: number;
+}): OptimizedSuggestion[] {
+  const { baseId, target, baseline, pegMl, profile, limit = 3 } = params;
+  const axes: Array<keyof FlavorVector> = [
+    "sweetness",
+    "smokiness",
+    "fruitiness",
+    "spice",
+    "body",
+    "freshness",
+  ];
+
+  // Weight axes more heavily when the user explicitly dragged them further away
+  const activeAxes = axes.filter((axis) => target[axis] !== undefined);
+  const weights = new Map<keyof FlavorVector, number>();
+  for (const axis of axes) {
+    const desired = target[axis];
+    if (desired === undefined) {
+      weights.set(axis, 0.35);
+    } else {
+      const delta = Math.abs(desired - baseline[axis]);
+      weights.set(axis, 1.5 + delta * 1.15);
+    }
+  }
+
+  const labelMap: Record<keyof FlavorVector, string> = {
+    sweetness: "sweetness",
+    smokiness: "smoke",
+    fruitiness: "fruit",
+    spice: "spice",
+    body: "body",
+    freshness: "freshness",
+  };
+
+  const bestByServe = new Map<string, OptimizedSuggestion>();
+
+  for (const mixer of MIXER_OPTIONS) {
+    for (const garnish of GARNISH_OPTIONS) {
+      for (const iceStyle of ICE_STYLES) {
+        for (const mode of MODES) {
+          const mix = computeMix({
+            baseId,
+            mixerId: mixer.id,
+            garnishId: garnish.id,
+            mode,
+            withIce: iceStyle !== "none",
+            iceStyle,
+            profile,
+            customBaseMl: pegMl,
+          });
+
+          let weightedSqErr = 0;
+          let weightSum = 0;
+          for (const axis of axes) {
+            const desired = target[axis] ?? baseline[axis];
+            const w = weights.get(axis) ?? 1;
+            const diff = mix.resultingFlavor[axis] - desired;
+            weightedSqErr += w * diff * diff;
+            weightSum += w;
+          }
+          const rmse = Math.sqrt(weightedSqErr / Math.max(1, weightSum));
+          const score =
+            Math.max(0, 100 - rmse * 22) +
+            mix.compatibilityScore * 0.08 +
+            (mode === "classic" ? 0.6 : 0);
+
+          const serveKey = `${mixer.id}|${garnish.id}|${iceStyle}`;
+          const prev = bestByServe.get(serveKey);
+          if (!prev || score > prev.score) {
+            const mixerLead = mix.mixer.isNeat ? "A neat pour" : mix.mixer.name;
+            const iceText = ICE_PHRASE[iceStyle];
+            const garnishText =
+              garnish.kind !== "none"
+                ? ` with ${garnish.name.toLowerCase()}`
+                : "";
+
+            // Summarize the 2 strongest dragged axes cleanly
+            const focusAxes = [...activeAxes]
+              .sort(
+                (a, b) =>
+                  Math.abs((target[b] ?? baseline[b]) - baseline[b]) -
+                  Math.abs((target[a] ?? baseline[a]) - baseline[a])
+              )
+              .slice(0, 2);
+
+            const focusText =
+              focusAxes.length > 0
+                ? `brings ${focusAxes
+                    .map(
+                      (ax) =>
+                        `${labelMap[ax]} to ${mix.resultingFlavor[ax].toFixed(1)}`
+                    )
+                    .join(" and ")}`
+                : `lands closest to your balance at ${mix.finalAbv}% ABV`;
+
+            bestByServe.set(serveKey, {
+              rank: 0,
+              mixerId: mixer.id,
+              garnishId: garnish.id,
+              iceStyle,
+              mode,
+              mix,
+              score,
+              rationale: `${mixerLead} ${iceText}${garnishText} ${focusText}.`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return Array.from(bestByServe.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
 }
 
 export function optimizeForGoal(params: {
