@@ -46,6 +46,12 @@ const MixtureStage = dynamic(
   }
 );
 
+const PEG_OPTIONS = [
+  { ml: 30, label: "Small · 30 ml" },
+  { ml: 45, label: "House · 45 ml" },
+  { ml: 60, label: "Large · 60 ml" },
+] as const;
+
 const MODES: Array<{ id: MixingMode; label: string }> = [
   { id: "classic", label: "Traditional" },
   { id: "golden", label: "Measured" },
@@ -100,6 +106,13 @@ export function MixtureExperience() {
   const [drawerTab, setDrawerTab] = useState<DrawerTab | null>(null);
   const [inspectTarget, setInspectTarget] = useState<"bottle" | "glass" | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  // Staged "order slip" ticks before preparing the drink
+  const [draftMixerId, setDraftMixerId] = useState<string | null>(null);
+  const [draftIceStyle, setDraftIceStyle] = useState<IceStyle | null>(null);
+  const [draftGarnishId, setDraftGarnishId] = useState<string | null>(null);
+  const [draftMode, setDraftMode] = useState<MixingMode | null>(null);
+  const [pegMl, setPegMl] = useState<number>(45);
+  const [committedPegMl, setCommittedPegMl] = useState<number>(45);
   const feedbackTimerRef = useRef<number | null>(null);
   const fizzTimerRef = useRef<number | null>(null);
 
@@ -149,37 +162,65 @@ export function MixtureExperience() {
         withIce,
         iceStyle,
         profile,
+        customBaseMl: committedPegMl,
         customMixerMl,
       }),
-    [baseId, mixerId, garnishId, mode, withIce, iceStyle, profile, customMixerMl]
+    [baseId, mixerId, garnishId, mode, withIce, iceStyle, profile, committedPegMl, customMixerMl]
   );
 
   const activeIceStyle: IceStyle = mix.iceStyle;
 
-  const handleSelectMixer = (id: string) => {
-    setMixerId(id);
-    if (soundEnabled) {
-      const nextMixer = getMixerById(id);
-      if (nextMixer.carbonation > 0) {
-        playFizzHiss();
-      } else {
-        playPourMurmur(900);
-      }
-    }
-  };
+  // Effective ticked order-slip values (fall back to what's currently in the glass)
+  const tickedMixerId = draftMixerId ?? mixerId;
+  const tickedIceStyle = draftIceStyle ?? activeIceStyle;
+  const tickedGarnishId = draftGarnishId ?? garnishId;
+  const tickedMode = draftMode ?? mode;
 
-  const handleSelectIceStyle = (style: IceStyle) => {
-    setIceStyle(style);
-    if (soundEnabled) {
-      playIceClink(style);
-    }
-  };
+  const previewMix = useMemo(
+    () =>
+      computeMix({
+        baseId,
+        mixerId: tickedMixerId,
+        garnishId: tickedGarnishId,
+        mode: tickedMode,
+        withIce: tickedIceStyle !== "none",
+        iceStyle: tickedIceStyle,
+        profile,
+        customBaseMl: pegMl,
+      }),
+    [baseId, tickedMixerId, tickedGarnishId, tickedMode, tickedIceStyle, profile, pegMl]
+  );
 
-  const handlePour = () => {
+  const hasPendingChanges =
+    draftMixerId !== null ||
+    draftIceStyle !== null ||
+    draftGarnishId !== null ||
+    draftMode !== null ||
+    pegMl !== committedPegMl;
+
+  const handlePreparePour = () => {
+    const nextMixer = getMixerById(tickedMixerId);
+    const prevIce = activeIceStyle;
+
+    setMode(tickedMode);
+    setMixerId(tickedMixerId);
+    setIceStyle(tickedIceStyle);
+    setGarnishId(tickedGarnishId);
+    setCommittedPegMl(pegMl);
+
+    setDraftMixerId(null);
+    setDraftIceStyle(null);
+    setDraftGarnishId(null);
+    setDraftMode(null);
+
     triggerPour();
+
     if (soundEnabled) {
+      if (tickedIceStyle !== "none" && tickedIceStyle !== prevIce) {
+        playIceClink(tickedIceStyle);
+      }
       playPourMurmur(1200);
-      if (mix.mixer.carbonation > 0) {
+      if (nextMixer.carbonation > 0) {
         if (fizzTimerRef.current !== null) {
           window.clearTimeout(fizzTimerRef.current);
         }
@@ -189,6 +230,10 @@ export function MixtureExperience() {
         }, 280);
       }
     }
+  };
+
+  const handlePour = () => {
+    handlePreparePour();
   };
 
   const minSlider = mix.mixer.isNeat
@@ -464,44 +509,65 @@ export function MixtureExperience() {
         <section className="flex flex-col justify-center bg-[#0c0a08] p-5 sm:p-8 lg:p-9">
           <div className="mx-auto flex h-full w-full max-w-md flex-col justify-between border border-[#b8955a]/25 bg-[#110d09] p-2">
             <div className="flex flex-1 flex-col justify-between border border-[#b8955a]/15 px-6 py-8 text-center sm:px-8">
-              {/* Top Heading & Pour Measure */}
+              {/* Top Heading & Peg Measure Preview */}
               <div>
                 <p className="font-serif text-[12px] tracking-[0.22em] text-[#b8955a] italic">
-                  House Measure
+                  {hasPendingChanges ? "Your Order" : "House Measure"}
                 </p>
-                <div className="mt-2 flex items-baseline justify-center gap-2.5 font-serif text-4xl font-normal tracking-tight text-[#ebe2d3] tabular-nums sm:text-[2.75rem]">
-                  <span>{mix.baseMl} ml</span>
-                  {mix.mixer.isNeat ? (
+                <div className="mt-2 flex items-baseline justify-center gap-2.5 font-serif text-4xl font-normal tracking-tight text-[#ebe2d3] tabular-nums sm:text-[2.6rem]">
+                  <span>{previewMix.baseMl} ml</span>
+                  {previewMix.mixer.isNeat ? (
                     <span className="font-serif text-base tracking-[0.14em] text-[#b8955a] italic uppercase">
                       neat
                     </span>
                   ) : (
                     <>
                       <span className="text-xl text-[#b8955a]/70">·</span>
-                      <span className="text-[#c9a66b]">{mix.mixerMl} ml</span>
+                      <span className="text-[#c9a66b]">{previewMix.mixerMl} ml</span>
                     </>
                   )}
                 </div>
                 <p className="mt-1.5 text-[12px] text-[#ebe2d3]/50 italic">
-                  {mix.base.shortName}
-                  {mix.mixer.isNeat ? "" : ` with ${mix.mixer.shortName}`}
-                  {activeIceStyle !== "none" ? `, ${ICE_LABELS[activeIceStyle].toLowerCase()}` : ""}
-                  {mix.garnish.kind !== "none" ? `, ${mix.garnish.shortName.toLowerCase()}` : ""}
+                  {previewMix.base.shortName}
+                  {previewMix.mixer.isNeat ? "" : ` with ${previewMix.mixer.shortName}`}
+                  {tickedIceStyle !== "none" ? `, ${ICE_LABELS[tickedIceStyle].toLowerCase()}` : ""}
+                  {previewMix.garnish.kind !== "none" ? `, ${previewMix.garnish.shortName.toLowerCase()}` : ""}
                 </p>
 
+                {/* Peg size underline tabs */}
+                <div className="mt-5 flex items-center justify-center gap-5 border-b border-white/[0.08] pb-3.5">
+                  {PEG_OPTIONS.map((peg) => {
+                    const active = pegMl === peg.ml;
+                    return (
+                      <button
+                        key={peg.ml}
+                        type="button"
+                        onClick={() => setPegMl(peg.ml)}
+                        className={`cursor-pointer border-b pb-0.5 text-[10px] tracking-[0.16em] uppercase tabular-nums transition ${
+                          active
+                            ? "border-[#b8955a] text-[#ebe2d3]"
+                            : "border-transparent text-[#ebe2d3]/40 hover:text-[#ebe2d3]/80"
+                        }`}
+                      >
+                        {active ? `✓ ${peg.label}` : peg.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 {/* Mode underline tabs */}
-                <div className="mt-5 flex items-center justify-center gap-6 border-b border-white/[0.08] pb-4">
+                <div className="mt-3.5 flex items-center justify-center gap-6">
                   {MODES.map((m) => {
-                    const active = mode === m.id;
+                    const active = tickedMode === m.id;
                     return (
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => setMode(m.id)}
-                        className={`cursor-pointer border-b pb-0.5 text-[10px] tracking-[0.22em] uppercase transition ${
+                        onClick={() => setDraftMode(m.id)}
+                        className={`cursor-pointer border-b pb-0.5 text-[10px] tracking-[0.2em] uppercase transition ${
                           active
-                            ? "border-[#b8955a] text-[#ebe2d3]"
-                            : "border-transparent text-[#ebe2d3]/40 hover:text-[#ebe2d3]/80"
+                            ? "border-[#b8955a]/80 text-[#ebe2d3]"
+                            : "border-transparent text-[#ebe2d3]/38 hover:text-[#ebe2d3]/80"
                         }`}
                       >
                         {m.label}
@@ -511,86 +577,97 @@ export function MixtureExperience() {
                 </div>
               </div>
 
-              {/* Mixer — printed text choices */}
-              <div className="py-6">
-                <p className="mb-3.5 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
+              {/* Mixer — tick choices */}
+              <div className="py-5">
+                <p className="mb-3 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
                   — Mixer —
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
                   {MIXER_OPTIONS.map((m) => {
-                    const active = m.id === mixerId;
+                    const active = m.id === tickedMixerId;
                     return (
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => handleSelectMixer(m.id)}
-                        className={`cursor-pointer border-b pb-0.5 font-serif text-[17px] transition ${
+                        onClick={() => setDraftMixerId(m.id)}
+                        className={`cursor-pointer border-b pb-0.5 font-serif text-[16px] transition ${
                           active
                             ? "border-[#b8955a] text-[#ebe2d3]"
-                            : "border-transparent text-[#ebe2d3]/45 hover:text-[#ebe2d3]/85"
+                            : "border-transparent text-[#ebe2d3]/42 hover:text-[#ebe2d3]/85"
                         }`}
                       >
-                        {m.shortName}
+                        {active ? `✓ ${m.shortName}` : m.shortName}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Ice Style — printed text choices */}
-              <div className="border-t border-white/[0.07] py-6">
-                <p className="mb-3.5 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
+              {/* Ice Style — tick choices */}
+              <div className="border-t border-white/[0.07] py-5">
+                <p className="mb-3 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
                   — Ice —
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                   {ICE_STYLES.map((opt) => {
-                    const active = activeIceStyle === opt.id;
+                    const active = tickedIceStyle === opt.id;
                     return (
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => handleSelectIceStyle(opt.id)}
+                        onClick={() => setDraftIceStyle(opt.id)}
                         className={`cursor-pointer border-b pb-0.5 font-serif text-[15px] transition ${
                           active
                             ? "border-[#b8955a] text-[#ebe2d3]"
-                            : "border-transparent text-[#ebe2d3]/45 hover:text-[#ebe2d3]/85"
+                            : "border-transparent text-[#ebe2d3]/42 hover:text-[#ebe2d3]/85"
                         }`}
                       >
-                        {opt.label}
+                        {active ? `✓ ${opt.label}` : opt.label}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Garnish — printed text choices triggering minimalist rim drop */}
-              <div className="border-t border-white/[0.07] py-6">
-                <p className="mb-3.5 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
+              {/* Garnish — tick choices */}
+              <div className="border-t border-white/[0.07] py-5">
+                <p className="mb-3 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
                   — Garnish —
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                   {GARNISH_OPTIONS.map((g) => {
-                    const active = g.id === garnishId;
+                    const active = g.id === tickedGarnishId;
                     return (
                       <button
                         key={g.id}
                         type="button"
-                        onClick={() => setGarnishId(g.id)}
+                        onClick={() => setDraftGarnishId(g.id)}
                         className={`cursor-pointer border-b pb-0.5 font-serif text-[15px] transition ${
                           active
                             ? "border-[#b8955a] text-[#ebe2d3]"
-                            : "border-transparent text-[#ebe2d3]/45 hover:text-[#ebe2d3]/85"
+                            : "border-transparent text-[#ebe2d3]/42 hover:text-[#ebe2d3]/85"
                         }`}
                       >
-                        {g.shortName}
+                        {active ? `✓ ${g.shortName}` : g.shortName}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Quiet Taste Feedback Line & Responsible Footer */}
+              {/* Prepare the Pour Action */}
               <div className="border-t border-white/[0.07] pt-5">
+                <button
+                  type="button"
+                  onClick={handlePreparePour}
+                  className={`w-full cursor-pointer border py-3 text-[11px] font-medium tracking-[0.24em] uppercase transition ${
+                    hasPendingChanges
+                      ? "border-[#b8955a] bg-[#b8955a] text-[#0b0907] hover:bg-[#caa76b]"
+                      : "border-[#b8955a]/55 bg-[#b8955a]/10 text-[#ebe2d3] hover:bg-[#b8955a]/22"
+                  }`}
+                >
+                  {hasPendingChanges ? "Prepare the Pour" : "Pour Again"}
+                </button>
                 <p className="mb-2.5 text-[9px] tracking-[0.22em] text-[#ebe2d3]/38 uppercase">
                   How was the pour
                 </p>
