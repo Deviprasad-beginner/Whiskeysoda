@@ -460,181 +460,179 @@ export function MixtureExperience() {
           </div>
         </section>
 
-        {/* Right: Zero-Reading 3-Second Pour Controls */}
-        <section className="flex flex-col justify-between divide-y divide-white/[0.08] bg-[#0c0b09]">
-          {/* Hero Pour Readout + Mode Switch */}
-          <div className="px-6 py-6 sm:px-9">
-            <div className="flex flex-wrap items-end justify-between gap-4">
+        {/* Right: Printed Leather-Menu Style Bar Card (zero boxy wireframe grids) */}
+        <section className="flex flex-col justify-center bg-[#0c0a08] p-5 sm:p-8 lg:p-9">
+          <div className="mx-auto flex h-full w-full max-w-md flex-col justify-between border border-[#b8955a]/25 bg-[#110d09] p-2">
+            <div className="flex flex-1 flex-col justify-between border border-[#b8955a]/15 px-6 py-8 text-center sm:px-8">
+              {/* Top Heading & Pour Measure */}
               <div>
-                <p className="text-[10px] tracking-[0.24em] text-[#f4eee4]/42 uppercase">
-                  Pour
+                <p className="font-serif text-[12px] tracking-[0.22em] text-[#b8955a] italic">
+                  House Measure
                 </p>
-                <div className="mt-1 flex items-baseline gap-2.5 font-serif text-4xl font-normal tracking-tight text-[#f7f2ea] tabular-nums sm:text-5xl">
+                <div className="mt-2 flex items-baseline justify-center gap-2.5 font-serif text-4xl font-normal tracking-tight text-[#ebe2d3] tabular-nums sm:text-[2.75rem]">
                   <span>{mix.baseMl} ml</span>
                   {mix.mixer.isNeat ? (
-                    <span className="font-serif text-base tracking-[0.14em] text-[#d6b27e] italic uppercase">
+                    <span className="font-serif text-base tracking-[0.14em] text-[#b8955a] italic uppercase">
                       neat
                     </span>
                   ) : (
                     <>
-                      <span className="text-2xl text-[#d6b27e]/75">+</span>
-                      <span className="text-[#d6b27e]">{mix.mixerMl} ml</span>
+                      <span className="text-xl text-[#b8955a]/70">·</span>
+                      <span className="text-[#c9a66b]">{mix.mixerMl} ml</span>
                     </>
                   )}
                 </div>
-                <p className="mt-1.5 text-[12px] text-[#f4eee4]/52">
+                <p className="mt-1.5 text-[12px] text-[#ebe2d3]/50 italic">
                   {mix.base.shortName}
-                  {mix.mixer.isNeat ? "" : ` + ${mix.mixer.shortName}`}
-                  {activeIceStyle !== "none" ? ` · ${ICE_LABELS[activeIceStyle]}` : ""}
-                  {mix.garnish.kind !== "none" ? ` · ${mix.garnish.shortName}` : ""}
+                  {mix.mixer.isNeat ? "" : ` with ${mix.mixer.shortName}`}
+                  {activeIceStyle !== "none" ? `, ${ICE_LABELS[activeIceStyle].toLowerCase()}` : ""}
+                  {mix.garnish.kind !== "none" ? `, ${mix.garnish.shortName.toLowerCase()}` : ""}
+                </p>
+
+                {/* Mode underline tabs */}
+                <div className="mt-5 flex items-center justify-center gap-6 border-b border-white/[0.08] pb-4">
+                  {MODES.map((m) => {
+                    const active = mode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMode(m.id)}
+                        className={`cursor-pointer border-b pb-0.5 text-[10px] tracking-[0.22em] uppercase transition ${
+                          active
+                            ? "border-[#b8955a] text-[#ebe2d3]"
+                            : "border-transparent text-[#ebe2d3]/40 hover:text-[#ebe2d3]/80"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Mixer — printed text choices */}
+              <div className="py-6">
+                <p className="mb-3.5 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
+                  — Mixer —
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+                  {MIXER_OPTIONS.map((m) => {
+                    const active = m.id === mixerId;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => handleSelectMixer(m.id)}
+                        className={`cursor-pointer border-b pb-0.5 font-serif text-[17px] transition ${
+                          active
+                            ? "border-[#b8955a] text-[#ebe2d3]"
+                            : "border-transparent text-[#ebe2d3]/45 hover:text-[#ebe2d3]/85"
+                        }`}
+                      >
+                        {m.shortName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Ice Style — printed text choices */}
+              <div className="border-t border-white/[0.07] py-6">
+                <p className="mb-3.5 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
+                  — Ice —
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
+                  {ICE_STYLES.map((opt) => {
+                    const active = activeIceStyle === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectIceStyle(opt.id)}
+                        className={`cursor-pointer border-b pb-0.5 font-serif text-[15px] transition ${
+                          active
+                            ? "border-[#b8955a] text-[#ebe2d3]"
+                            : "border-transparent text-[#ebe2d3]/45 hover:text-[#ebe2d3]/85"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Garnish — printed text choices triggering minimalist rim drop */}
+              <div className="border-t border-white/[0.07] py-6">
+                <p className="mb-3.5 font-serif text-[12px] tracking-[0.2em] text-[#b8955a]/90 italic">
+                  — Garnish —
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
+                  {GARNISH_OPTIONS.map((g) => {
+                    const active = g.id === garnishId;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setGarnishId(g.id)}
+                        className={`cursor-pointer border-b pb-0.5 font-serif text-[15px] transition ${
+                          active
+                            ? "border-[#b8955a] text-[#ebe2d3]"
+                            : "border-transparent text-[#ebe2d3]/45 hover:text-[#ebe2d3]/85"
+                        }`}
+                      >
+                        {g.shortName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Quiet Taste Feedback Line & Responsible Footer */}
+              <div className="border-t border-white/[0.07] pt-5">
+                <p className="mb-2.5 text-[9px] tracking-[0.22em] text-[#ebe2d3]/38 uppercase">
+                  How was the pour
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+                  {FEEDBACK_TAGS.map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => handleFeedback(tag.id, tag.label)}
+                      className="cursor-pointer font-serif text-[13px] text-[#ebe2d3]/52 italic transition hover:text-[#b8955a]"
+                    >
+                      {tag.label}
+                    </button>
+                  ))}
+                </div>
+                <AnimatePresence mode="wait">
+                  {feedbackMsg ? (
+                    <motion.p
+                      key="msg"
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="mt-3 text-[11px] tracking-[0.06em] text-[#b8955a] italic"
+                    >
+                      {feedbackMsg}
+                    </motion.p>
+                  ) : (
+                    <motion.button
+                      key="details-hint"
+                      type="button"
+                      onClick={() => setDrawerTab("details")}
+                      className="mt-3 cursor-pointer text-[10px] tracking-[0.2em] text-[#ebe2d3]/40 uppercase transition hover:text-[#b8955a]"
+                    >
+                      Notes &amp; steps →
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+                <p className="mt-5 text-[10px] tracking-[0.22em] text-[#ebe2d3]/26 uppercase">
+                  Enjoy responsibly · 21+
                 </p>
               </div>
-
-              {/* Mode Switch */}
-              <div className="inline-flex border border-white/[0.12]">
-                {MODES.map((m, idx) => {
-                  const active = mode === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMode(m.id)}
-                      className={`cursor-pointer px-3.5 py-2 text-[10px] tracking-[0.16em] uppercase transition ${
-                        idx < MODES.length - 1 ? "border-r border-white/[0.12]" : ""
-                      } ${
-                        active
-                          ? "bg-[#f4eee4] font-medium text-[#0a0908]"
-                          : "text-[#f4eee4]/60 hover:bg-white/[0.04] hover:text-[#f7f2ea]"
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
-          </div>
-
-          {/* Mixer */}
-          <div className="px-6 py-6 sm:px-8">
-            <p className="mb-3 text-[10px] tracking-[0.22em] text-[#ebe2d3]/42 uppercase">
-              Mixer
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {MIXER_OPTIONS.map((m) => {
-                const active = m.id === mixerId;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => handleSelectMixer(m.id)}
-                    className={`cursor-pointer border px-2.5 py-2.5 text-center text-xs transition ${
-                      active
-                        ? "border-[#b8955a]/80 bg-[#b8955a]/[0.1] text-[#ebe2d3]"
-                        : "border-white/[0.08] text-[#ebe2d3]/60 hover:border-white/25 hover:text-[#ebe2d3]"
-                    }`}
-                  >
-                    {m.shortName}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Ice Style Selector */}
-          <div className="px-6 py-6 sm:px-8">
-            <p className="mb-3 text-[10px] tracking-[0.22em] text-[#ebe2d3]/42 uppercase">
-              Ice Style
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {ICE_STYLES.map((opt) => {
-                const active = activeIceStyle === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => handleSelectIceStyle(opt.id)}
-                    className={`cursor-pointer border px-2 py-2 text-center text-[11px] transition ${
-                      active
-                        ? "border-[#d6b27e]/80 bg-[#d6b27e]/[0.11] text-[#f7f2ea]"
-                        : "border-white/[0.08] text-[#f4eee4]/58 hover:border-white/25 hover:text-[#f4eee4]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <p className="mt-5 mb-3 text-[10px] tracking-[0.22em] text-[#ebe2d3]/42 uppercase">
-              Accompaniments
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {GARNISH_OPTIONS.map((g) => {
-                const active = g.id === garnishId;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setGarnishId(g.id)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 border px-3 py-1.5 text-xs transition ${
-                      active
-                        ? "border-[#d6b27e]/80 bg-[#d6b27e]/[0.09] text-[#f7f2ea]"
-                        : "border-white/[0.08] text-[#f4eee4]/60 hover:border-white/25"
-                    }`}
-                  >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: g.color }}
-                    />
-                    {g.shortName}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Compact 1-Tap Feedback Row */}
-          <div className="px-6 py-5 sm:px-9">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5">
-                {FEEDBACK_TAGS.map((tag) => (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => handleFeedback(tag.id, tag.label)}
-                    className="cursor-pointer border border-white/[0.1] px-2.5 py-1.5 text-[11px] text-[#f4eee4]/70 transition hover:border-[#d6b27e] hover:text-[#d6b27e]"
-                  >
-                    {tag.label}
-                  </button>
-                ))}
-              </div>
-              <AnimatePresence mode="wait">
-                {feedbackMsg ? (
-                  <motion.span
-                    key="msg"
-                    initial={{ opacity: 0, y: 3 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="text-[11px] tracking-[0.08em] text-[#d6b27e] italic"
-                  >
-                    {feedbackMsg}
-                  </motion.span>
-                ) : (
-                  <motion.button
-                    key="details-hint"
-                    type="button"
-                    onClick={() => setDrawerTab("details")}
-                    className="cursor-pointer text-[10px] tracking-[0.16em] text-[#f4eee4]/38 uppercase transition hover:text-[#d6b27e]"
-                  >
-                    Notes &amp; steps →
-                  </motion.button>
-                )}
-              </AnimatePresence>
-            </div>
-            <p className="mt-5 text-center text-[10px] tracking-[0.22em] text-[#ebe2d3]/28 uppercase">
-              Enjoy responsibly · 21+
-            </p>
           </div>
         </section>
       </div>
