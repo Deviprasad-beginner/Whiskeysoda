@@ -52,6 +52,8 @@ const PEG_OPTIONS = [
   { ml: 60, label: "Large · 60 ml" },
 ] as const;
 
+const BOTTLE_PRESETS = [180, 375, 700, 750, 1000] as const;
+
 const MODES: Array<{ id: MixingMode; label: string }> = [
   { id: "classic", label: "Traditional" },
   { id: "golden", label: "Measured" },
@@ -113,6 +115,7 @@ export function MixtureExperience() {
   const [draftMode, setDraftMode] = useState<MixingMode | null>(null);
   const [pegMl, setPegMl] = useState<number>(45);
   const [committedPegMl, setCommittedPegMl] = useState<number>(45);
+  const [bottleMl, setBottleMl] = useState<number>(750);
   const feedbackTimerRef = useRef<number | null>(null);
   const fizzTimerRef = useRef<number | null>(null);
 
@@ -197,6 +200,18 @@ export function MixtureExperience() {
     draftGarnishId !== null ||
     draftMode !== null ||
     pegMl !== committedPegMl;
+
+  // Per-peg calculation from the user's bottle volume
+  const safeBottleMl = Math.max(30, Math.min(5000, Math.round(bottleMl || 0)));
+  const fullPegs = Math.floor(safeBottleMl / pegMl);
+  const remainderMl = safeBottleMl % pegMl;
+  const totalMixerNeededMl = previewMix.mixer.isNeat
+    ? 0
+    : fullPegs * previewMix.mixerMl;
+  const mixerNeededLabel =
+    totalMixerNeededMl >= 1000
+      ? `${(totalMixerNeededMl / 1000).toFixed(2).replace(/\.?0+$/, "")} L`
+      : `${totalMixerNeededMl} ml`;
 
   const handlePreparePour = () => {
     const nextMixer = getMixerById(tickedMixerId);
@@ -553,6 +568,50 @@ export function MixtureExperience() {
                       </button>
                     );
                   })}
+                </div>
+
+                {/* Bottle volume & per-peg yield line */}
+                <div className="mt-3.5 border-b border-white/[0.08] pb-3.5">
+                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[10px] tracking-[0.14em] text-[#ebe2d3]/45 uppercase">
+                    <span>Bottle</span>
+                    {BOTTLE_PRESETS.map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setBottleMl(size)}
+                        className={`cursor-pointer border-b pb-px tabular-nums transition ${
+                          bottleMl === size
+                            ? "border-[#b8955a] text-[#ebe2d3]"
+                            : "border-transparent hover:text-[#ebe2d3]/80"
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                    <label className="inline-flex items-center gap-1 border-b border-white/20 pb-px">
+                      <input
+                        type="number"
+                        min={30}
+                        max={5000}
+                        step={5}
+                        value={bottleMl}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          if (Number.isFinite(v)) setBottleMl(v);
+                        }}
+                        aria-label="Bottle volume in milliliters"
+                        className="w-11 bg-transparent text-center text-[11px] text-[#ebe2d3] tabular-nums outline-none"
+                      />
+                      <span>ml</span>
+                    </label>
+                  </div>
+                  <p className="mt-2 font-serif text-[12px] text-[#c9a66b] italic tabular-nums">
+                    {fullPegs} {fullPegs === 1 ? "peg" : "pegs"}
+                    {remainderMl > 0 ? ` · ${remainderMl} ml left` : ""}
+                    {totalMixerNeededMl > 0
+                      ? ` · ~${mixerNeededLabel} ${previewMix.mixer.shortName.toLowerCase()}`
+                      : ""}
+                  </p>
                 </div>
 
                 {/* Mode underline tabs */}
