@@ -23,9 +23,14 @@ export function MixtureStage({
   pourVersion,
   pourKind = "reset",
 }: MixtureStageProps) {
-  // Position glass slightly lower for tall highball so garnish + arched pour stay fully framed
-  const glassY = mix.glassType === "highball" ? -1.32 : -1.08;
-  const glassScale = mix.glassType === "highball" ? 1.02 : 1.12;
+  // Real-world proportions: a 700 ml bottle towers gracefully beside a rocks/highball glass
+  const glassY = -1.35;
+  const glassScale =
+    mix.glassType === "highball"
+      ? 0.62
+      : mix.glassType === "wine"
+      ? 0.72
+      : 0.68;
   const baseFillFraction = mix.mixer.isNeat
     ? 1
     : mix.baseMl / Math.max(1, mix.baseMl + mix.mixerMl);
@@ -45,7 +50,7 @@ export function MixtureStage({
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [-0.15, 0.68, 6.85], fov: 33 }}
+        camera={{ position: [-0.08, 0.92, 6.3], fov: 32 }}
         gl={{
           antialias: true,
           alpha: true,
@@ -118,8 +123,8 @@ export function MixtureStage({
             />
           </Environment>
 
-          {/* Selected bottle standing quietly beside the glass on the bar */}
-          <group position={[-1.12, glassY, -0.52]} rotation={[0, 0.36, 0]} scale={1.18}>
+          {/* Selected bottle standing quietly beside the glass at realistic scale */}
+          <group position={[-0.86, glassY, -0.1]} rotation={[0, 0.34, 0]} scale={1.72}>
             <BarBottle
               base={mix.base}
               position={[0, 0, 0]}
@@ -141,17 +146,17 @@ export function MixtureStage({
             pourKind={pourKind}
             baseFillFraction={baseFillFraction}
             scale={glassScale}
-            position={[0.38, glassY, 0.16]}
+            position={[0.42, glassY, 0.14]}
             grounded
           />
 
-          {/* Subtle dark walnut bar coaster plane under the glass */}
+          {/* Subtle dark walnut bar coaster plane scaled cleanly to the glass */}
           <mesh
-            position={[0.38, glassY - 0.008, 0.16]}
+            position={[0.42, glassY - 0.008, 0.14]}
             rotation={[-Math.PI / 2, 0, 0]}
             receiveShadow
           >
-            <circleGeometry args={[1.38, 56]} />
+            <circleGeometry args={[0.78, 56]} />
             <meshPhysicalMaterial
               color="#22150c"
               roughness={0.34}
@@ -164,9 +169,9 @@ export function MixtureStage({
           </mesh>
 
           <ContactShadows
-            position={[-0.25, glassY + 0.002, -0.1]}
+            position={[-0.18, glassY + 0.002, 0]}
             opacity={0.68}
-            scale={6.5}
+            scale={6.0}
             blur={2.1}
             far={3.5}
             color="#000000"
